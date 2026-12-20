@@ -1,0 +1,109 @@
+/*
+ * FORMA design tokens — "technical atelier".
+ * A precision instrument for the body: carbon surfaces, hairline rules, measured annotations,
+ * one volt signal colour, a bone-white figure. Change the look here, never with one-off values.
+ */
+:root {
+  color-scheme: dark;
+
+  /* surfaces, darkest to lightest */
+  --bg: #0a0c0e;
+  --bg-2: #0e1114;
+  --surface: #14181c;
+  --surface-2: #1a1f24;
+  --surface-3: #232930;
+  --line: #262d35;
+  --line-2: #363f49;
+
+  /* ink */
+  --ink-hi: #f3f5f6;
+  --ink: #c8cfd6;
+  --ink-dim: #8d97a2;
+  /* decorative, disabled and large text only (contrast 3.5:1) */
+  --ink-faint: #5f6873;
+
+  /* the signal */
+  --volt: #c8ff3d;
+  --volt-hi: #dcff7a;
+  --volt-ink: #0d1203;
+  --volt-soft: rgba(200, 255, 61, 0.12);
+  --volt-line: rgba(200, 255, 61, 0.35);
+
+  /* the figure */
+  --bone: #e8e2d4;
+  --bone-dim: #9c978c;
+
+  /* supporting hues — always paired with a label, never colour alone */
+  --cyan: #58d6ff;
+  --orange: #ff8b4a;
+  --rose: #ff6183;
+  --violet: #a78bfa;
+  --amber: #ffc84a;
+  --teal: #4fe0bd;
+  --green: #62e08c;
+  --red: #ff5c5c;
+
+  /* meaning */
+  --phase-cut: var(--orange);
+  --phase-build: var(--volt);
+  --phase-recomp: var(--violet);
+  --phase-maintain: var(--cyan);
+  --macro-protein: var(--rose);
+  --macro-carbs: var(--amber);
+  --macro-fat: var(--cyan);
+  --ok: var(--green);
+  --warn: var(--amber);
+  --danger: var(--red);
+
+  /* type */
+  --font-sans: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --fs-micro: 0.6875rem; /* 11 */
+  --fs-xs: 0.75rem; /* 12 */
+  --fs-sm: 0.8125rem; /* 13 */
+  --fs-md: 0.9375rem; /* 15 */
+  --fs-lg: 1.0625rem; /* 17 */
+  --fs-xl: 1.3125rem; /* 21 */
+  --fs-2xl: 1.75rem; /* 28 */
+  --fs-3xl: 2.375rem; /* 38 */
+  --fs-4xl: 3.25rem; /* 52 */
+
+  /* space */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-14: 56px;
+
+  /* shape */
+  --r-xs: 4px;
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --r-pill: 999px;
+
+  /* depth */
+  --shadow-1: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-volt: 0 0 0 1px var(--volt-line), 0 8px 28px rgba(200, 255, 61, 0.16);
+
+  /* motion */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --t-fast: 120ms;
+  --t-med: 220ms;
+  --t-slow: 420ms;
+
+  /* layout */
+  --page-max: 520px;
+  --page-pad: 16px;
+  --tabbar-h: 64px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --touch: 44px;
+}
