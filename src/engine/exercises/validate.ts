@@ -81,7 +81,7 @@ function validateOne(ex: Exercise, chains: ReadonlyMap<string, ChainMeta>): stri
     const [lo, hi] = ex.range;
     if (!(lo > 0 && hi >= lo)) bad('range must be [low, high] with 0 < low <= high');
     if (ex.measure === 'reps' && hi > 60) bad('rep range upper bound is implausible');
-    if (ex.measure === 'seconds' && hi > 1800) bad('seconds range upper bound is implausible');
+    if (ex.measure === 'seconds' && hi > 7200) bad('seconds range upper bound is implausible');
   }
   if (ex.measure === 'seconds' && !ex.range && ex.kind !== 'cardio' && ex.kind !== 'mobility') bad('timed strength/core moves need an explicit seconds range');
 
