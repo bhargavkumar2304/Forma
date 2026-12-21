@@ -1,0 +1,141 @@
+import { describe, expect, it } from 'vitest';
+import { ARCHETYPES, TARGET_BODY_FAT_LIMITS, goalFromArchetype } from './body';
+import { CALORIE_FLOOR } from './energy';
+import { HORIZON_WEEKS, buildRoadmap } from './roadmap';
+import { makeProfile } from './testkit';
+import type { Experience, Goal, Pace, Profile, Roadmap, Sex } from './types';
+
+const line = (r: Roadmap): string => {
+  const end = r.weekly[r.totalWeeks];
+  return `${r.phases.map((p) => `${p.title} ${p.weeks}w`).join(' → ')} | total ${r.totalWeeks}w | end ${end?.weightKg.toFixed(1)} kg @ ${end?.bodyFatPct.toFixed(1)} % | reaches ${r.reachesGoal}`;
+};
+
+function check(r: Roadmap, sex: Sex): void {
+  const last = r.phases[r.phases.length - 1];
+  expect(r.phases.length).toBeGreaterThan(0);
+  if (!last) return;
+  expect(r.weekly.length).toBe(last.startWeek + last.weeks + 1);
+  r.weekly.forEach((p, i) => {
+    expect(p.week).toBe(i);
+    expect(Math.abs(p.weightKg - p.leanKg - p.fatKg)).toBeLessThan(1e-6);
+    expect(p.weightKg > 30 && Number.isFinite(p.bodyFatPct)).toBe(true);
+    expect(p.bodyFatPct).toBeGreaterThanOrEqual(Math.min(TARGET_BODY_FAT_LIMITS[sex].min, r.weekly[0]?.bodyFatPct ?? 0) - 1e-6);
+  });
+  r.phases.forEach((p, i) => {
+    expect(p.weeks).toBeGreaterThan(0);
+    const next = r.phases[i + 1];
+    if (next) expect(p.startWeek + p.weeks).toBe(next.startWeek);
+    if (p.type === 'cut') {
+      expect(p.end.weightKg).toBeLessThan(p.start.weightKg);
+      expect(p.nutrition.kcal).toBeGreaterThanOrEqual(CALORIE_FLOOR[sex]);
+    }
+    if (p.type === 'build') expect(p.end.weightKg).toBeGreaterThan(p.start.weightKg);
+  });
+  expect(r.totalWeeks).toBeLessThanOrEqual(HORIZON_WEEKS);
+  expect(r.milestones.length).toBeLessThanOrEqual(8);
+  for (let i = 1; i < r.milestones.length; i++) expect(r.milestones[i]!.week).toBeGreaterThanOrEqual(r.milestones[i - 1]!.week);
+}
+
+const lines: string[] = [];
+
+describe('roadmap personas', () => {
+  const run = (profile: Profile, goal: Goal): Roadmap => {
+    const r = buildRoadmap(profile, goal);
+    check(r, profile.sex);
+    lines.push(line(r));
+    return r;
+  };
+  it('A: overweight beginner man going lean cuts with diet breaks', () => {
+    const p = makeProfile({ weightKg: 92, bodyFatPct: 28, activity: 'sedentary' });
+    const r = run(p, goalFromArchetype(p, 'lean'));
+    expect(r.phases[0]?.type).toBe('cut');
+    expect(r.phases.some((ph) => ph.title === 'Diet break')).toBe(true);
+    expect(r.reachesGoal).toBe(true);
+    expect(r.totalWeeks).toBeGreaterThan(25);
+    expect(r.totalWeeks).toBeLessThan(60);
+    const end = r.weekly[r.totalWeeks]!;
+    expect(end.weightKg).toBeGreaterThan(72);
+    expect(end.weightKg).toBeLessThan(82);
+    expect(end.leanKg).toBeGreaterThanOrEqual(r.weekly[0]!.leanKg - 0.5);
+  });
+  it('B: lean beginner man going muscular builds first, over years', () => {
+    const p = makeProfile({ age: 24, heightCm: 180, weightKg: 66, bodyFatPct: 12, daysPerWeek: 4, sessionMinutes: 60 });
+    const r = run(p, goalFromArchetype(p, 'muscular'));
+    expect(r.phases[0]?.type).toBe('build');
+    expect(r.totalWeeks).toBeGreaterThan(90);
+    expect(Math.max(...r.weekly.map((w) => w.bodyFatPct))).toBeLessThan(19.5);
+  });
+  it('C: beginner woman going toned', () => {
+    const p = makeProfile({ sex: 'female', age: 35, heightCm: 165, weightKg: 72, bodyFatPct: 34 });
+    const r = run(p, goalFromArchetype(p, 'toned'));
+    expect(r.phases[0]?.type).toBe('cut');
+    expect(r.reachesGoal).toBe(true);
+    expect(r.totalWeeks).toBeGreaterThan(22);
+    expect(r.totalWeeks).toBeLessThan(60);
+  });
+  it('D: lean intermediate woman going athletic builds', () => {
+    const p = makeProfile({ sex: 'female', age: 28, heightCm: 168, weightKg: 58, bodyFatPct: 22, experience: 'intermediate', activity: 'moderate', daysPerWeek: 4, sessionMinutes: 60 });
+    const r = run(p, goalFromArchetype(p, 'athletic'));
+    expect(r.phases[0]?.type).toBe('build');
+  });
+  it('E: intermediate man at 22 % cuts first, then builds', () => {
+    const p = makeProfile({ age: 45, heightCm: 175, weightKg: 80, bodyFatPct: 22, experience: 'intermediate', activity: 'sedentary', daysPerWeek: 4, sessionMinutes: 60 });
+    const r = run(p, goalFromArchetype(p, 'athletic'));
+    expect(r.phases[0]?.type).toBe('cut');
+    expect(r.phases.some((ph) => ph.type === 'build')).toBe(true);
+  });
+  it('F: lean advanced man trimming one point does one short cut', () => {
+    const p = makeProfile({ age: 29, heightCm: 182, weightKg: 78, bodyFatPct: 10, experience: 'advanced', activity: 'active', daysPerWeek: 5, sessionMinutes: 75 });
+    const r = run(p, { archetype: 'custom', targetBodyFatPct: 9, targetLeanGainKg: 0, focus: [], emphasis: 'aesthetic', pace: 'steady' });
+    expect(r.phases.map((ph) => ph.type)).toEqual(['cut', 'maintain']);
+    expect(r.totalWeeks).toBeLessThanOrEqual(8);
+  });
+  it('G: underweight woman never cuts', () => {
+    const p = makeProfile({ sex: 'female', age: 22, heightCm: 170, weightKg: 50, bodyFatPct: 17 });
+    const r = run(p, goalFromArchetype(p, 'athletic'));
+    expect(r.phases[0]?.type).toBe('build');
+    const minKg = 18.5 * 1.7 * 1.7;
+    for (const ph of r.phases) if (ph.type === 'cut') expect(ph.end.weightKg).toBeGreaterThanOrEqual(minKg - 1e-6);
+    for (const w of r.weekly) expect(w.weightKg).toBeGreaterThanOrEqual(50 - 1e-6);
+    expect(r.warnings.join(' ')).toMatch(/healthy weight/);
+  });
+  it('H: a goal already met is a single maintain phase', () => {
+    const p = makeProfile({ weightKg: 75, bodyFatPct: 12 });
+    const r = run(p, { archetype: 'custom', targetBodyFatPct: 12, targetLeanGainKg: 0, focus: [], emphasis: 'aesthetic', pace: 'steady' });
+    expect(r.totalWeeks).toBe(0);
+    expect(r.phases.map((ph) => ph.type)).toEqual(['maintain']);
+    expect(r.reachesGoal).toBe(true);
+  });
+  it('a beginner at moderate body fat starts with a recomp', () => {
+    const p = makeProfile({ weightKg: 78, bodyFatPct: 19 });
+    const r = run(p, goalFromArchetype(p, 'athletic'));
+    expect(r.phases[0]?.type).toBe('recomp');
+  });
+});
+
+describe('roadmap invariants over a grid', () => {
+  it('prints persona plans when asked', () => {
+    if (process.env.FORMA_PRINT) console.log('\n' + lines.join('\n'));
+    expect(lines.length).toBeGreaterThan(0);
+  });
+  it('always terminates with a coherent plan', () => {
+    let n = 0;
+    for (const sex of ['male', 'female'] as Sex[])
+      for (const age of [22, 40, 62])
+        for (const weightKg of [52, 68, 85, 115])
+          for (const bodyFatPct of sex === 'male' ? [9, 15, 22, 30, 40] : [17, 23, 30, 38, 48])
+            for (const experience of ['beginner', 'intermediate', 'advanced'] as Experience[])
+              for (const pace of ['relaxed', 'steady', 'aggressive'] as Pace[])
+                for (const a of ARCHETYPES[sex]) {
+                  const p = makeProfile({ sex, age, weightKg, bodyFatPct, experience, heightCm: sex === 'male' ? 178 : 165 });
+                  const goal = goalFromArchetype(p, a.id as Exclude<typeof a.id, 'custom'>, pace);
+                  const r = buildRoadmap(p, goal);
+                  check(r, sex);
+                  n++;
+                }
+    expect(n).toBe(2 * 3 * 4 * 5 * 3 * 3 * 6);
+    const p = makeProfile();
+    const g = goalFromArchetype(p, 'athletic');
+    expect(buildRoadmap(p, g)).toEqual(buildRoadmap(p, g));
+  });
+});
