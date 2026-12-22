@@ -1,0 +1,76 @@
+/** Tiny key-value persistence: IndexedDB first, localStorage when it is unavailable. */
+const DB_NAME = 'forma';
+const STORE = 'kv';
+const LS_PREFIX = 'forma:';
+
+let dbPromise: Promise<IDBDatabase> | null = null;
+
+function openDb(): Promise<IDBDatabase> {
+  dbPromise ??= new Promise<IDBDatabase>((resolve, reject) => {
+    if (typeof indexedDB === 'undefined') {
+      reject(new Error('IndexedDB unavailable'));
+      return;
+    }
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error ?? new Error('IndexedDB failed to open'));
+    request.onblocked = () => reject(new Error('IndexedDB blocked'));
+  });
+  return dbPromise;
+}
+
+function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  return openDb().then(
+    (db) =>
+      new Promise<T>((resolve, reject) => {
+        const tx = db.transaction(STORE, mode);
+        const request = fn(tx.objectStore(STORE));
+        tx.oncomplete = () => resolve(request.result);
+        tx.onerror = () => reject(tx.error ?? new Error('IndexedDB transaction failed'));
+        tx.onabort = () => reject(tx.error ?? new Error('IndexedDB transaction aborted'));
+      }),
+  );
+}
+
+export async function loadValue<T>(key: string): Promise<T | null> {
+  try {
+    const value = await run<unknown>('readonly', (s) => s.get(key));
+    if (value !== undefined && value !== null) return value as T;
+  } catch {
+    // fall through to localStorage
+  }
+  try {
+    const raw = localStorage.getItem(LS_PREFIX + key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveValue(key: string, value: unknown): Promise<void> {
+  try {
+    await run('readwrite', (s) => s.put(value, key));
+    return;
+  } catch {
+    // fall through to localStorage
+  }
+  try {
+    localStorage.setItem(LS_PREFIX + key, JSON.stringify(value));
+  } catch {
+    // Storage is full or blocked: the app keeps working in memory.
+  }
+}
+
+export async function clearValue(key: string): Promise<void> {
+  try {
+    await run('readwrite', (s) => s.delete(key));
+  } catch {
+    // ignore
+  }
+  try {
+    localStorage.removeItem(LS_PREFIX + key);
+  } catch {
+    // ignore
+  }
+}
