@@ -570,12 +570,22 @@ export interface FoodEntry {
   grams?: number;
 }
 
+/** The daily targets in force on a given day, kept with the day so that later plan changes never re-score the past. */
+export interface DayTargets {
+  kcal: number;
+  proteinG: number;
+  stepsPerDay: number;
+  waterMl: number;
+}
+
 export interface DayLog {
   date: IsoDate;
   foods: FoodEntry[];
   waterMl: number;
   steps: number | null;
   sleepHours: number | null;
+  /** Stamped the first time anything is logged for the day. */
+  targets?: DayTargets;
 }
 
 // ───────────────────────────────────────────────────────────── food and meal plans

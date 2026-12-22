@@ -7,10 +7,10 @@ import { clamp, round, roundTo } from './units';
 
 /** Daily smoothing weight: about a ten-day memory, enough to see through water and salt swings. */
 const TREND_ALPHA = 0.18;
-const WINDOW_DAYS = 14;
+const WINDOW_DAYS = 21;
 const MIN_WEIGH_INS = 4;
 const MIN_SPAN_DAYS = 9;
-const MAX_STEP_KCAL = 200;
+const MAX_STEP_KCAL = 150;
 const MIN_STEP_KCAL = 80;
 
 export interface TrendPoint {
@@ -112,13 +112,19 @@ export function evaluateCheckIn({ plan, body, days, today }: CheckInArgs): Check
   const first = recent[0];
   if (!latest || !first || recent.length < MIN_WEIGH_INS || diffDays(first.date, latest.date) < MIN_SPAN_DAYS) {
     const have = recent.length;
-    return { ...base, headline: 'Keep weighing in', detail: `FORMA needs at least ${MIN_WEIGH_INS} weigh-ins spread over ${MIN_SPAN_DAYS}+ days to judge the trend (you have ${have} in the last two weeks). Same time of day, ideally after waking. Targets stay as they are.` };
+    return { ...base, headline: 'Keep weighing in', detail: `FORMA needs at least ${MIN_WEIGH_INS} weigh-ins spread over ${MIN_SPAN_DAYS}+ days to judge the trend (you have ${have} in the last three weeks). Same time of day, ideally after waking. Targets stay as they are.` };
   }
 
   const spanDays = diffDays(first.date, latest.date);
-  const deltaKg = latest.trendKg - first.trendKg;
-  const rate = (deltaKg / spanDays) * 7;
-  const ratePct = (rate / first.trendKg) * 100;
+  // Least-squares slope through the raw weigh-ins: unlike a difference of smoothed values it does not lag.
+  const xs = recent.map((p) => diffDays(first.date, p.date));
+  const mx = xs.reduce((a, b) => a + b, 0) / xs.length;
+  const my = recent.reduce((a, p) => a + p.weightKg, 0) / recent.length;
+  const sxx = xs.reduce((a, x) => a + (x - mx) ** 2, 0);
+  const slope = sxx > 0 ? recent.reduce((a, p, i) => a + ((xs[i] ?? 0) - mx) * (p.weightKg - my), 0) / sxx : 0;
+  const deltaKg = slope * spanDays;
+  const rate = slope * 7;
+  const ratePct = (rate / my) * 100;
   const planned = base.plannedRatePct;
   base.ratePctPerWeek = round(ratePct, 2);
 

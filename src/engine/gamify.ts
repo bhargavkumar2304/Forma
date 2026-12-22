@@ -5,7 +5,7 @@ import { addDays, diffDays, startOfWeek } from './dates';
 import { CHAINS, findExercise } from './exercises';
 import { epley, workSetCount } from './progression';
 import { hashString } from './rng';
-import type { Achievement, AppState, Attributes, DayLog, IsoDate, LevelInfo, Plan, Quest, WorkoutLog } from './types';
+import type { Achievement, AppState, Attributes, DayLog, DayTargets, IsoDate, LevelInfo, Plan, Quest, WorkoutLog } from './types';
 import { clamp } from './units';
 
 // ───────────────────────────────────────────────────────────── levels
@@ -59,16 +59,19 @@ export interface DayScore {
   xp: number;
 }
 
+export const dayTargets = (plan: Plan): DayTargets => ({ kcal: plan.nutrition.kcal, proteinG: plan.nutrition.proteinG, stepsPerDay: plan.habits.stepsPerDay, waterMl: plan.habits.waterMl });
+
 /** Which daily targets were hit, and the XP they are worth. */
 export function scoreDay(day: DayLog | undefined, plan: Plan | null): DayScore {
   const score: DayScore = { protein: false, calories: false, steps: false, sleep: false, water: false, xp: 0 };
-  if (!day || !plan) return score;
+  const targets = day?.targets ?? (plan ? dayTargets(plan) : null);
+  if (!day || !targets) return score;
   const t = dayTotals(day);
-  score.protein = t.proteinG >= plan.nutrition.proteinG * 0.9;
-  score.calories = t.kcal > 0 && Math.abs(t.kcal - plan.nutrition.kcal) <= plan.nutrition.kcal * 0.1;
-  score.steps = (day.steps ?? 0) >= plan.habits.stepsPerDay;
+  score.protein = t.proteinG >= targets.proteinG * 0.9;
+  score.calories = t.kcal > 0 && Math.abs(t.kcal - targets.kcal) <= targets.kcal * 0.1;
+  score.steps = (day.steps ?? 0) >= targets.stepsPerDay;
   score.sleep = (day.sleepHours ?? 0) >= 7;
-  score.water = day.waterMl >= plan.habits.waterMl;
+  score.water = day.waterMl >= targets.waterMl;
   score.xp = (score.protein ? 15 : 0) + (score.calories ? 15 : 0) + (score.steps ? 10 : 0) + (score.sleep ? 5 : 0) + (score.water ? 5 : 0);
   return score;
 }
@@ -372,7 +375,8 @@ export function attributes(state: AppState, today: IsoDate): Attributes {
   const levels = CHAINS.map((c) => ((state.chainLevels[c.id] ?? 1) - 1) / Math.max(1, chainMaxStep(c.id) - 1));
   const chainScore = (levels.reduce((x, y) => x + y, 0) / Math.max(1, levels.length)) * 100;
   const liftScore = clamp((stats.bestRelativeLift - 0.4) / 1.6, 0, 1) * 100;
-  const strength = Math.max(chainScore, liftScore);
+  // Without a barbell or a chain to climb, every record still counts as proof of getting stronger.
+  const strength = Math.max(chainScore, liftScore, Math.min(60, stats.records * 0.8));
 
   const trend = weightTrend(state.body);
   const weight = trend[trend.length - 1]?.trendKg ?? plan.profile.weightKg;
