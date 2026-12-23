@@ -1,0 +1,219 @@
+.hero {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s-4);
+  align-items: center;
+  padding: var(--s-5) var(--s-4) var(--s-4);
+  overflow: hidden;
+}
+.heroFigure {
+  position: relative;
+  margin: -4px 0 -6px -4px;
+}
+.heroBody {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.heroWeights {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.heroNow {
+  font-size: var(--fs-3xl);
+}
+.heroArrow {
+  color: var(--ink-faint);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
+.heroGoal {
+  font-size: var(--fs-xl);
+  color: var(--volt);
+}
+.session {
+  display: grid;
+  gap: var(--s-4);
+}
+.sessionTitle {
+  font-size: var(--fs-3xl);
+  line-height: 0.95;
+}
+.moves {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+.move {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+.moveName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-hi);
+  font-weight: 550;
+}
+.moveDose {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-dim);
+  font-variant-numeric: tabular-nums;
+}
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.day {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 8px 0 9px;
+  border-radius: var(--r-md);
+  border: 1px solid transparent;
+}
+.dayToday {
+  border-color: var(--line-2);
+  background: var(--surface-2);
+}
+.dayMark {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1.5px solid var(--line-2);
+  color: var(--ink-dim);
+}
+.dayTrain .dayMark {
+  border-color: var(--volt-line);
+  color: var(--volt);
+}
+.dayDone .dayMark {
+  background: var(--volt);
+  border-color: var(--volt);
+  color: var(--volt-ink);
+}
+.dayMissed .dayMark {
+  border-style: dashed;
+  color: var(--ink-faint);
+}
+.dayRest .dayMark {
+  border-color: transparent;
+  color: var(--ink-faint);
+}
+.fuel {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s-5);
+  align-items: center;
+}
+.macros {
+  display: grid;
+  gap: 10px;
+}
+.macro {
+  display: grid;
+  gap: 5px;
+}
+.macroHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--s-2);
+}
+.macroValue {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-hi);
+  font-variant-numeric: tabular-nums;
+}
+.habits {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-2);
+}
+.habit {
+  display: grid;
+  gap: 8px;
+  padding: var(--s-3);
+  border-radius: var(--r-md);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--t-fast);
+  min-width: 0;
+}
+.habit:hover {
+  border-color: var(--line-2);
+}
+.habitDone {
+  border-color: var(--volt-line);
+}
+.habitValue {
+  font-size: var(--fs-xl);
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+}
+.habitUnit {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--ink-dim);
+  font-stretch: 100%;
+  font-weight: 500;
+}
+.quest {
+  display: grid;
+  gap: 7px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+.quest:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.quest:first-child {
+  padding-top: 0;
+}
+.level {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 5px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-2);
+  background: var(--surface);
+}
+.levelNum {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--volt);
+  color: var(--volt-ink);
+  font-size: var(--fs-md);
+}
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-3);
+}
+.verdict {
+  display: grid;
+  gap: var(--s-3);
+}

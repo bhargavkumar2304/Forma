@@ -71,7 +71,15 @@ button {
 }
 
 a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Links inside running text. */
+.t-link,
+p a {
   color: var(--volt);
+  text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
 }
