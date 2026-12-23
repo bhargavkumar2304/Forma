@@ -1,0 +1,124 @@
+.stage {
+  display: grid;
+  justify-items: center;
+  gap: var(--s-3);
+}
+.demo {
+  width: 100%;
+  max-width: 300px;
+}
+.play {
+  min-height: var(--touch);
+  justify-self: start;
+  margin-left: var(--s-3);
+}
+.facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-4);
+}
+.factText {
+  min-width: 0;
+  line-height: 1.1;
+}
+.gear {
+  margin-top: var(--s-4);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+.muscles {
+  display: grid;
+  gap: var(--s-2);
+}
+.cues {
+  display: grid;
+  gap: var(--s-3);
+}
+.cues li {
+  display: grid;
+  grid-template-columns: 20px 1fr;
+  gap: var(--s-3);
+  align-items: baseline;
+}
+.cueNum {
+  font-size: var(--fs-lg);
+  color: var(--ink-dim);
+}
+.mistake {
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.mistake:first-child {
+  padding-top: 0;
+}
+.mistake:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.mistakeName {
+  color: var(--ink-hi);
+  font-weight: 650;
+}
+.ladderNote {
+  margin-bottom: var(--s-3);
+}
+.ladder {
+  display: grid;
+  gap: var(--s-2);
+}
+.step {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: var(--s-2);
+  padding: var(--s-1) var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.stepCurrent {
+  border-color: var(--volt-line);
+  background: var(--volt-soft);
+}
+.stepNum {
+  font-size: var(--fs-lg);
+  color: var(--ink-dim);
+  padding-top: 13px;
+  text-align: center;
+}
+.stepBody {
+  display: grid;
+}
+.here {
+  color: var(--volt);
+  padding-top: var(--s-2);
+}
+.rung {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: var(--touch);
+  color: var(--ink);
+}
+.rung:hover {
+  color: var(--ink-hi);
+}
+.rungThis {
+  color: var(--ink-hi);
+  font-weight: 750;
+}
+.best {
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-hi);
+}
+.sets {
+  flex: none;
+  min-width: 52px;
+  text-align: right;
+}
+.altMeta {
+  max-width: 45%;
+  text-align: right;
+}
