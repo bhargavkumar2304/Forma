@@ -1,0 +1,249 @@
+.level {
+  display: grid;
+  gap: var(--s-4);
+  padding-top: var(--s-5);
+}
+.levelHead {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  min-width: 0;
+}
+.levelNum {
+  flex: none;
+  min-width: 72px;
+  text-align: center;
+  font-size: var(--fs-4xl);
+  color: var(--volt);
+}
+.levelName {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding-left: var(--s-4);
+  border-left: 1px solid var(--line);
+}
+.rank {
+  font-size: var(--fs-2xl);
+  overflow-wrap: anywhere;
+}
+.ruled {
+  border-top: 1px solid var(--line);
+  padding-top: var(--s-3);
+}
+.split {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-3);
+}
+.mono {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-dim);
+}
+
+/* weight */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-1) var(--s-4);
+  font-size: var(--fs-xs);
+  color: var(--ink-dim);
+}
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.keyDot,
+.keyLine,
+.keyDash,
+.keyGoal {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+}
+.keyDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ink-faint);
+}
+.keyLine {
+  border-top: 2px solid var(--ink-hi);
+}
+.keyDash {
+  border-top: 2px dashed var(--ink-dim);
+}
+.keyGoal {
+  border-top: 2px dotted var(--volt);
+}
+.tape {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+.four {
+  align-items: start;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4) var(--s-3);
+}
+
+/* sets per muscle */
+.areas {
+  display: grid;
+  gap: var(--s-2);
+}
+.area {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 76px;
+  align-items: center;
+  gap: var(--s-3);
+}
+.area > :last-child {
+  white-space: nowrap;
+  text-align: right;
+}
+.caption {
+  margin-top: var(--s-2);
+}
+.areaName {
+  font-size: var(--fs-sm);
+  color: var(--ink);
+}
+.track {
+  position: relative;
+  height: 6px;
+  border-radius: var(--r-xs);
+  background: var(--surface-3);
+}
+.fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--r-xs);
+  background: var(--ink-dim);
+}
+.goalTick {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink-hi);
+}
+
+/* strength chips: long names truncate instead of widening the page */
+.chipBox {
+  display: flex;
+  min-width: 0;
+  max-width: 100%;
+}
+.chipBox > button {
+  min-height: var(--touch);
+  max-width: 100%;
+  overflow: hidden;
+}
+
+/* lists */
+.rowTitle {
+  display: block;
+  font-size: var(--fs-md);
+  font-weight: 600;
+  color: var(--ink-hi);
+}
+.rowSub {
+  display: block;
+  font-size: var(--fs-xs);
+  color: var(--ink-dim);
+}
+.rowValue {
+  flex: none;
+  font-size: var(--fs-lg);
+}
+.log {
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: var(--s-2);
+}
+.sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.set {
+  padding: 3px var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.warmup {
+  color: var(--ink-dim);
+  border-style: dashed;
+}
+
+/* achievements */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+.tile {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--s-3) var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--t-fast);
+}
+.tile:hover {
+  border-color: var(--line-2);
+}
+.unlocked .tileIcon {
+  color: var(--volt);
+}
+.locked {
+  background: transparent;
+}
+.locked .tileIcon,
+.locked .tileTitle {
+  color: var(--ink-dim);
+}
+.locked .tileIcon {
+  opacity: 0.6;
+}
+.tileTitle {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink-hi);
+  overflow-wrap: anywhere;
+}
+.tier {
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+}
+.tileProgress {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  margin-top: auto;
+}
