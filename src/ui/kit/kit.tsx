@@ -88,9 +88,9 @@ export function LinkButton({ to, children, variant = 'default', block, icon: Ico
   );
 }
 
-export function IconButton({ icon: Icon, label, lined, size = 20, ...rest }: { icon: LucideIcon; label: string; lined?: boolean; size?: number } & ButtonHTMLAttributes<HTMLButtonElement>) {
+export function IconButton({ icon: Icon, label, lined, size = 20, className, ...rest }: { icon: LucideIcon; label: string; lined?: boolean; size?: number } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button type="button" aria-label={label} title={label} className={cx(s.iconBtn, lined && s.iconBtnLined)} {...rest}>
+    <button type="button" aria-label={label} title={label} className={cx(s.iconBtn, lined && s.iconBtnLined, className)} {...rest}>
       <Icon size={size} strokeWidth={2} aria-hidden />
     </button>
   );
@@ -310,11 +310,14 @@ export function Empty({ title, children, action }: { title: string; children?: R
 export function Sheet({ open, onClose, title, eyebrow, children, testId }: { open: boolean; onClose: () => void; title: ReactNode; eyebrow?: ReactNode; children: ReactNode; testId?: string }) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
+  // Kept in a ref so that a new callback identity does not re-run the effect and steal focus.
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') close.current();
     };
     document.addEventListener('keydown', onKey);
     const overflow = document.body.style.overflow;
@@ -325,7 +328,7 @@ export function Sheet({ open, onClose, title, eyebrow, children, testId }: { ope
       document.body.style.overflow = overflow;
       previous?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className={s.backdrop} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
