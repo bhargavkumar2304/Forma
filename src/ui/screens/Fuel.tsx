@@ -375,7 +375,11 @@ function MealPlanView({ plan, date, isToday, shuffles, setShuffles }: { plan: Pl
     const swaps = shuffles.swaps + 1;
     setShuffles({ ...shuffles, swaps, swapped: { key, plan: engine.swapMeal(menu, index, diet, engine.mixSeed(seed, index, swaps)) } });
   };
+  const eaten = useData().days[date]?.foods ?? [];
+  /** Already in the log: every item of the meal, same portion, same slot. Stops a second tap from doubling it. */
+  const isLogged = (meal: MealPlan['meals'][number]): boolean => meal.items.every((i) => eaten.some((f) => f.meal === meal.slot && f.foodId === i.foodId && f.grams === i.grams));
   const log = (meal: MealPlan['meals'][number]): void => {
+    if (isLogged(meal)) return;
     actions.addFoods(
       date,
       meal.items.map((i) => ({ meal: meal.slot, name: engine.findFood(i.foodId)?.name ?? i.foodId, kcal: i.kcal, proteinG: i.proteinG, carbsG: i.carbsG, fatG: i.fatG, foodId: i.foodId, grams: i.grams })),
@@ -419,8 +423,8 @@ function MealPlanView({ plan, date, isToday, shuffles, setShuffles }: { plan: Pl
               <Button variant="quiet" icon={Shuffle} onClick={() => swap(index)} aria-label={`Swap ${meal.title} for another dish`} data-testid={`swap-meal-${index}`}>
                 Swap
               </Button>
-              <Button onClick={() => log(meal)} data-testid={`log-meal-${index}`}>
-                Log this meal
+              <Button onClick={() => log(meal)} disabled={isLogged(meal)} data-testid={`log-meal-${index}`}>
+                {isLogged(meal) ? 'Logged' : 'Log this meal'}
               </Button>
             </div>
           </div>

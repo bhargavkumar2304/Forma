@@ -1,0 +1,186 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Fails the test on any uncaught error or console error in the page. */
+function watchErrors(page: Page): string[] {
+  const problems: string[] = [];
+  page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') problems.push(`console: ${m.text()}`);
+  });
+  return problems;
+}
+
+const id = (name: string): string => `[data-testid="${name}"]`;
+
+async function onboard(page: Page): Promise<void> {
+  const next = (): Promise<void> => page.click(id('onboarding-next'));
+  await page.click(id('onboarding-start'));
+  await page.fill(id('input-name'), 'Riya');
+  await page.fill(id('input-age'), '29');
+  await page.fill(id('input-height'), '176');
+  await page.fill(id('input-weight'), '86');
+  await next();
+  await page.click(id('look-25'));
+  await next();
+  await page.fill(id('input-pushups'), '10');
+  await next();
+  await page.waitForSelector(id('onboarding-schedule'));
+  await next();
+  await page.waitForSelector(id('onboarding-equipment'));
+  await page.getByText('Dumbbells').first().click();
+  await next();
+  await page.waitForSelector(id('onboarding-goal'));
+  await page.click(id('archetype-athletic'));
+  await next();
+  await page.waitForSelector(id('onboarding-food'));
+  await next();
+  await page.waitForSelector(id('onboarding-safety'));
+  await page.click(id('agree'));
+  await next();
+  await page.waitForSelector(id('onboarding-reveal'));
+  await next();
+  await page.waitForSelector(id('screen-today'));
+}
+
+test('onboarding builds a plan that survives a reload', async ({ page }) => {
+  const problems = watchErrors(page);
+  await page.goto('/');
+  await onboard(page);
+  await expect(page.locator(id('screen-today'))).toContainText('Riya');
+  await expect(page.locator(id('start-workout'))).toBeVisible();
+
+  // Saved on the device: a reload lands on Today, not on the welcome screen.
+  await page.waitForTimeout(900);
+  await page.reload();
+  await expect(page.locator(id('screen-today'))).toBeVisible();
+
+  await page.goto('/#/plan');
+  await expect(page.locator(id('screen-plan'))).toContainText('Phases');
+  await expect(page.locator(id('phase-0'))).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('a workout can be logged from the first set to the summary', async ({ page }) => {
+  const problems = watchErrors(page);
+  await page.goto('/?demo=1#/today');
+  await page.click(id('start-workout'));
+  await page.waitForSelector(id('screen-workout'));
+  await expect(page.locator(id('coach'))).not.toBeEmpty();
+
+  // Change the first set, then log it: the rest timer starts.
+  const reps = page.locator(id('set-reps')).locator('input, [role=spinbutton]').first();
+  if (await reps.count()) await expect(reps).toBeVisible();
+  await page.click(id('log-set'));
+  await expect(page.locator(id('rest-timer'))).toBeVisible();
+  await page.click(id('skip-rest'));
+  await expect(page.locator(id('rest-timer'))).toHaveCount(0);
+
+  // Swap the exercise for an alternative.
+  const before = await page.locator(id('exercise-name')).textContent();
+  await page.click(id('open-swap'));
+  await page.locator(`${id('sheet-swap')} button[data-testid^="swap-"]`).first().click();
+  await expect(page.locator(id('exercise-name'))).not.toHaveText(before ?? '');
+
+  // Log everything that is left.
+  for (let guard = 0; guard < 80; guard++) {
+    if (await page.locator(id('skip-rest')).count()) await page.click(id('skip-rest'));
+    if (await page.locator(id('finish-workout')).count()) break;
+    if (await page.locator(id('log-set')).count()) await page.click(id('log-set'));
+    else await page.click(id('next-exercise'));
+  }
+  await page.click(id('finish-workout'));
+  await page.getByRole('radio', { name: 'Solid' }).click();
+  await page.click(id('save-workout'));
+  await expect(page.locator(id('summary-xp'))).toContainText('XP');
+  await page.click(id('summary-done'));
+  await expect(page.locator(id('screen-today'))).toBeVisible();
+  await expect(page.locator(id('start-workout'))).toHaveCount(0);
+  expect(problems).toEqual([]);
+});
+
+test('leaving a workout keeps it, discarding removes it', async ({ page }) => {
+  await page.goto('/?demo=1#/today');
+  await page.click(id('start-workout'));
+  await page.click(id('log-set'));
+  await page.getByRole('button', { name: 'Leave workout' }).click();
+  await page.click(id('leave-keep'));
+  await expect(page.locator(id('screen-today'))).toContainText(/in progress|continue/i);
+  // Coming back finds the logged set still there.
+  await page.evaluate(() => {
+    window.location.hash = '#/workout';
+  });
+  await expect(page.locator(id('screen-workout'))).toContainText('1/');
+  await page.getByRole('button', { name: 'Leave workout' }).click();
+  await page.click(id('leave-discard'));
+  await expect(page.locator(id('start-workout'))).toBeVisible();
+});
+
+test('food can be logged by search and from the meal plan', async ({ page }) => {
+  const problems = watchErrors(page);
+  await page.goto('/?demo=1#/fuel');
+  await page.waitForSelector(id('screen-fuel'));
+  await page.click(id('add-food'));
+  await page.fill(id('food-search'), 'oats');
+  await page.locator('[data-testid^="food-result-"]').first().click();
+  await page.click(id('save-food'));
+  await expect(page.locator(id('screen-fuel'))).not.toContainText('Nothing logged yet');
+
+  await page.getByRole('radio', { name: 'Meal plan' }).click();
+  await page.waitForSelector(id('meal-plan'));
+  const log = page.locator(id('log-meal-0'));
+  await log.click();
+  await expect(log).toBeDisabled();
+  await expect(log).toHaveText('Logged');
+  expect(problems).toEqual([]);
+});
+
+test('a weigh-in is saved and shows on the progress screen', async ({ page }) => {
+  await page.goto('/?demo=1#/today');
+  await page.click(id('open-weigh-in'));
+  await page.click(id('save-weight'));
+  await page.goto('/?demo=1#/progress');
+  await expect(page.locator('main')).toContainText('Weigh-ins');
+});
+
+test('every main screen renders without errors, at phone and desktop width', async ({ page }) => {
+  const problems = watchErrors(page);
+  for (const size of [{ width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    await page.setViewportSize(size);
+    for (const route of ['today', 'plan', 'plan?tab=training', 'plan?tab=why', 'fuel', 'progress', 'me', 'library', 'exercise/pushup', 'exercise/barbell-back-squat', 'science', 'replan']) {
+      await page.goto(`/?demo=1#/${route}`);
+      await page.waitForSelector('main, [data-testid^="onboarding-"]');
+      await page.waitForTimeout(150);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `${route} overflows sideways at ${size.width}px`).toBeLessThanOrEqual(1);
+    }
+  }
+  expect(problems).toEqual([]);
+});
+
+test('units switch to imperial across the app', async ({ page }) => {
+  await page.goto('/?demo=1#/me');
+  await page.locator(id('units-toggle')).getByRole('radio', { name: 'Imperial' }).click();
+  await page.locator('nav a', { hasText: 'Today' }).click();
+  await expect(page.locator(id('screen-today'))).toContainText('lb');
+});
+
+test('the plan can be rebuilt with a new goal without losing history', async ({ page }) => {
+  await page.goto('/?demo=1#/progress');
+  const history = await page.evaluate(() => (window as unknown as { __forma: { get: () => { workouts: unknown[] } } }).__forma.get().workouts.length);
+  expect(history).toBeGreaterThan(10);
+  await page.evaluate(() => {
+    window.location.hash = '#/replan';
+  });
+  for (let guard = 0; guard < 12; guard++) {
+    if (await page.locator(id('screen-plan')).count()) break;
+    if (await page.locator(id('onboarding-goal')).count()) await page.click(id('archetype-muscular'));
+    await page.click(id('onboarding-next'));
+    await page.waitForTimeout(120);
+  }
+  await expect(page.locator(id('screen-plan'))).toBeVisible();
+  const after = await page.evaluate(() => {
+    const st = (window as unknown as { __forma: { get: () => { workouts: unknown[]; plan: { goal: { archetype: string } } } } }).__forma.get();
+    return { workouts: st.workouts.length, archetype: st.plan.goal.archetype };
+  });
+  expect(after).toEqual({ workouts: history, archetype: 'muscular' });
+});
