@@ -1,0 +1,175 @@
+.phase {
+  display: grid;
+  grid-template-columns: 4px 1fr;
+  gap: var(--s-3);
+}
+.phaseRail {
+  border-radius: 2px;
+}
+.phaseBody {
+  display: grid;
+  gap: var(--s-3);
+  min-width: 0;
+}
+.phaseHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: var(--s-2);
+}
+.phaseTitle {
+  font-size: var(--fs-lg);
+  font-weight: 750;
+  color: var(--ink-hi);
+}
+.shift {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.shiftEnd {
+  text-align: right;
+}
+.shiftValue {
+  font-size: var(--fs-xl);
+  color: var(--ink-hi);
+}
+.prose {
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink);
+}
+.miles {
+  display: grid;
+}
+.mile {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  gap: var(--s-3);
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.mile:last-child {
+  border-bottom: 0;
+}
+.mileDone .mileTitle {
+  color: var(--volt);
+}
+.mileTitle {
+  color: var(--ink-hi);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+.session {
+  display: grid;
+  gap: var(--s-3);
+}
+.sessionHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+.sessionName {
+  font-size: var(--fs-lg);
+  font-weight: 750;
+  color: var(--ink-hi);
+}
+.chev {
+  color: var(--ink-dim);
+  transition: transform var(--t-fast) var(--ease);
+  flex: none;
+}
+.chevOpen {
+  transform: rotate(180deg);
+}
+.slots {
+  display: grid;
+}
+.slot {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: var(--s-2);
+  align-items: baseline;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.slotName {
+  color: var(--ink-hi);
+  font-weight: 600;
+  font-size: var(--fs-sm);
+}
+.slotDose {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.volume {
+  display: grid;
+  gap: 10px;
+}
+.volRow {
+  display: grid;
+  grid-template-columns: 96px 1fr 30px;
+  gap: var(--s-3);
+  align-items: center;
+  font-size: var(--fs-sm);
+}
+.volNum {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--ink-hi);
+}
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.day {
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: var(--fs-micro);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.dayOn {
+  border-color: var(--volt-line);
+  background: var(--volt-soft);
+  color: var(--volt-hi);
+}
+.bullets {
+  display: grid;
+  gap: 8px;
+  padding-left: 18px;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--ink);
+}
+.why {
+  display: grid;
+  gap: var(--s-2);
+}
+.whyTitle {
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--ink-hi);
+}
+.refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

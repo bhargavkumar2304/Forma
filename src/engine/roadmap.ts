@@ -235,6 +235,19 @@ export function buildRoadmap(profile: Profile, goal: Goal): Roadmap {
       drafts.splice(i, 1);
     }
   }
+  // A run of cuts (with diet breaks between) is one stretch of dieting: describe every part of it by where the run really ends.
+  for (let i = 0; i < drafts.length; i++) {
+    const d = drafts[i];
+    if (!d || d.type !== 'cut') continue;
+    let last = i;
+    while (last + 1 < drafts.length && (drafts[last + 1]?.type === 'cut' || drafts[last + 1]?.dietBreak)) last += 1;
+    while (drafts[last]?.type !== 'cut') last -= 1;
+    const endBf = drafts[last]?.end.bodyFatPct ?? d.end.bodyFatPct;
+    const thenBuilds = drafts.slice(last + 1).some((x) => x.type === 'build' || x.type === 'recomp');
+    const to = !thenBuilds && endBf <= tBf + 0.5 ? tBf : Math.round(endBf);
+    Object.assign(d, explain('cut', d.start, thenBuilds ? to : Math.min(to, tBf), { tBf: thenBuilds ? tBf : Math.max(tBf, to), tLean, ceiling, buildFloor, profile }));
+    d.exit = `Until body fat reaches ${fmtPct(to)}`;
+  }
   // Titles: number a kind only when it occurs more than once.
   const counts: Record<PhaseType, number> = { cut: 0, build: 0, recomp: 0, maintain: 0 };
   for (const d of drafts) if (!d.dietBreak) counts[d.type] += 1;
