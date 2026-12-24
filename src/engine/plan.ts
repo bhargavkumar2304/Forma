@@ -115,6 +115,7 @@ export function nextTrainingDay(plan: Plan, today: IsoDate): IsoDate | null {
 export const dateOfWeek = (plan: Plan, week: number): IsoDate => addDays(plan.startDate, week * 7);
 
 const kg = (v: number): string => `${round(v, 1)} kg`;
+const PHASE_NOUN: Record<Phase['type'], string> = { cut: 'a cut', build: 'a lean build', recomp: 'a recomp', maintain: 'maintenance' };
 
 /** Short, honest "why" texts for every number in the plan. */
 export function buildExplanations(plan: Plan): Explanation[] {
@@ -144,7 +145,7 @@ export function buildExplanations(plan: Plan): Explanation[] {
   });
   out.push({
     id: 'phases',
-    title: `Why you start with a ${phase.title.toLowerCase()}`,
+    title: `${plan.phaseIndex === 0 ? 'Why you start with' : 'Why you are now in'} ${PHASE_NOUN[phase.type]}`,
     body: `${phase.rationale} ${roadmap.phases.length > 2 ? 'Later phases follow from where each one leaves you, and FORMA moves you on when your real numbers get there, not when the calendar says so.' : ''}`.trim(),
     refs: phase.type === 'cut' ? ['helms2014prep', 'byrne2018', 'trexler2014'] : phase.type === 'recomp' ? ['barakat2020', 'murphy2022'] : ['iraki2019'],
   });

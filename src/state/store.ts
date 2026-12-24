@@ -127,7 +127,8 @@ export function loadDemo(variant = ''): void {
 
 export function resetAll(): void {
   useApp.setState({ data: engine.emptyState(), celebrations: [] });
-  void clearValue(KEY);
+  // A demo or test session must never erase what is really saved on the device.
+  if (!useApp.getState().volatile) void clearValue(KEY);
 }
 
 export function exportBackup(): string {
