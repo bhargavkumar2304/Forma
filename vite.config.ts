@@ -1,5 +1,6 @@
 /// <reference types="vitest/config" />
 import { createHash } from 'node:crypto';
+import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
@@ -16,7 +17,7 @@ function formaServiceWorker(): Plugin {
       const files = Object.keys(bundle)
         .filter((f) => !f.endsWith('.map') && f !== 'sw.js')
         .sort();
-      const precache = ['./', ...files.map((f) => `./${f}`), './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+      const precache = ['./', ...files.map((f) => `./${f}`), './manifest.webmanifest', ...readdirSync(new URL('./public/icons', import.meta.url)).map((f) => `./icons/${f}`)];
       const version = createHash('sha256').update(files.join('|')).digest('hex').slice(0, 12);
       const source = `/* FORMA service worker — generated at build time. */
 const VERSION = 'forma-${version}';
@@ -47,14 +48,15 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.open(VERSION).then(async (cache) => {
       const key = request.mode === 'navigate' ? './' : request;
-      const cached = await cache.match(key, { ignoreSearch: request.mode === 'navigate' });
+      // ignoreVary: a host that answers with "Vary: Origin" must not make cached scripts miss.
+      const cached = await cache.match(key, { ignoreSearch: request.mode === 'navigate', ignoreVary: true });
       if (cached) return cached;
       try {
         const response = await fetch(request);
         if (response.ok && response.type === 'basic') cache.put(request, response.clone());
         return response;
       } catch (error) {
-        const shell = await cache.match('./');
+        const shell = await cache.match('./', { ignoreVary: true });
         if (shell && request.mode === 'navigate') return shell;
         throw error;
       }
