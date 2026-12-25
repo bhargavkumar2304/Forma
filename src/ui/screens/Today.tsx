@@ -199,7 +199,7 @@ export function Today() {
       {/* fuel */}
       <SectionTitle
         action={
-          <a href={href('fuel')} className="t-label" style={{ color: 'var(--volt)', display: 'inline-flex', alignItems: 'center', gap: 2 }}>
+          <a href={href('fuel')} className="t-label" style={{ color: 'var(--volt)', display: 'inline-flex', alignItems: 'center', gap: 2, minHeight: 44, margin: '-14px 0', padding: '0 4px' }}>
             Log food <ChevronRight size={12} aria-hidden />
           </a>
         }

@@ -17,7 +17,8 @@ export default defineConfig({
     colorScheme: 'dark',
   },
   webServer: {
-    command: `npx vite --port ${PORT} --strictPort`,
+    // --bypass-lock: the tests get their own server even while `npm run dev` is running in another terminal.
+    command: `npx vite --port ${PORT} --strictPort --bypass-lock`,
     url: `http://127.0.0.1:${PORT}`,
     reuseExistingServer: true,
     timeout: 60_000,
