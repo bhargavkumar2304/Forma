@@ -1,3 +1,4 @@
+import { hideSplash } from './native';
 import { Activity, CalendarRange, CircleUser, House, Utensils } from 'lucide-react';
 import { useEffect } from 'react';
 import { hydrate, useApp } from '@/state/store';
@@ -31,6 +32,9 @@ export function App() {
   useEffect(() => {
     void hydrate();
   }, []);
+  useEffect(() => {
+    if (ready) hideSplash();
+  }, [ready]);
   useEffect(() => {
     document.documentElement.dataset.reducedMotion = String(reducedMotion);
   }, [reducedMotion]);

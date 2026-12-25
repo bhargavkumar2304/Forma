@@ -1,0 +1,110 @@
+/**
+ * Everything that differs between the browser and the installed Android / iOS app lives here.
+ * In a browser every function is a no-op or reports "not native", and the web paths are used instead.
+ */
+import { App as NativeApp } from '@capacitor/app';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { Share } from '@capacitor/share';
+import { SplashScreen } from '@capacitor/splash-screen';
+import { KeepAwake } from '@capacitor-community/keep-awake';
+import { handleBack } from './ui/back';
+
+export const isNative = Capacitor.isNativePlatform();
+export const platform = Capacitor.getPlatform() as 'web' | 'android' | 'ios';
+
+const quiet = (p: Promise<unknown>): void => void p.catch(() => undefined);
+const TAB_ROOTS = new Set(['', 'today']);
+const TABS = new Set(['plan', 'fuel', 'progress', 'me']);
+
+/** Call once at start-up. */
+export function initNative(): void {
+  if (!isNative) return;
+  document.documentElement.dataset.platform = platform;
+  quiet(SystemBars.setStyle({ style: SystemBarsStyle.Dark }));
+  quiet(
+    NativeApp.addListener('backButton', ({ canGoBack }) => {
+      if (handleBack()) return;
+      const route = window.location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] ?? '';
+      if (TAB_ROOTS.has(route)) quiet(NativeApp.minimizeApp());
+      else if (TABS.has(route) || !canGoBack) window.location.hash = '#/today';
+      else window.history.back();
+    }),
+  );
+}
+
+/** The launch screen stays up until the saved data is on screen, so there is no flash of an empty app. */
+export function hideSplash(): void {
+  if (isNative) quiet(SplashScreen.hide());
+}
+
+// ───────────────────────────────────────────────────────────── storage
+
+const fileOf = (key: string): string => `forma-${key}.json`;
+
+/**
+ * The app's own data folder: not visible to other apps, included in device backups, and never
+ * cleared by the system the way browser storage can be.
+ */
+export async function readNativeValue<T>(key: string): Promise<T | null> {
+  if (!isNative) return null;
+  try {
+    const { data } = await Filesystem.readFile({ path: fileOf(key), directory: Directory.Data, encoding: Encoding.UTF8 });
+    return typeof data === 'string' ? (JSON.parse(data) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+let writing: Promise<void> = Promise.resolve();
+
+/** Writes to a side file first and renames it, so a crash mid-write cannot leave a half-written save. */
+export function writeNativeValue(key: string, value: unknown): Promise<void> {
+  if (!isNative) return Promise.resolve();
+  const data = JSON.stringify(value);
+  writing = writing
+    .then(async () => {
+      const temp = `${fileOf(key)}.tmp`;
+      await Filesystem.writeFile({ path: temp, data, directory: Directory.Data, encoding: Encoding.UTF8 });
+      await Filesystem.rename({ from: temp, to: fileOf(key), directory: Directory.Data, toDirectory: Directory.Data });
+    })
+    .catch(() => undefined);
+  return writing;
+}
+
+export async function clearNativeValue(key: string): Promise<void> {
+  if (!isNative) return;
+  await Filesystem.deleteFile({ path: fileOf(key), directory: Directory.Data }).catch(() => undefined);
+}
+
+// ───────────────────────────────────────────────────────────── sharing a backup
+
+/** Opens the system share sheet with the backup file (save to Files, Drive, send to yourself). False if not native or it failed. */
+export async function shareTextFile(name: string, text: string): Promise<boolean> {
+  if (!isNative) return false;
+  try {
+    const { uri } = await Filesystem.writeFile({ path: name, data: text, directory: Directory.Cache, encoding: Encoding.UTF8 });
+    await Share.share({ title: name, files: [uri], dialogTitle: 'Save your FORMA backup' });
+    return true;
+  } catch (error) {
+    // Closing the share sheet without choosing is not a failure.
+    return /cancel/i.test(String((error as { message?: unknown })?.message ?? error));
+  }
+}
+
+// ───────────────────────────────────────────────────────────── haptics and screen
+
+/** A short tap for a logged set, a double pulse for "rest is over". */
+export function nativeBuzz(strong: boolean): boolean {
+  if (!isNative) return false;
+  quiet(strong ? Haptics.notification({ type: NotificationType.Success }) : Haptics.impact({ style: ImpactStyle.Light }));
+  return true;
+}
+
+/** Keeps the screen on. Returns a release function, or null when not native. */
+export function nativeKeepAwake(): (() => void) | null {
+  if (!isNative) return null;
+  quiet(KeepAwake.keepAwake());
+  return () => quiet(KeepAwake.allowSleep());
+}

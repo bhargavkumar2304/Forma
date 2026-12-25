@@ -2,6 +2,7 @@ import { ChevronRight, Database, Download, Pencil, Trash2, Upload } from 'lucide
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import * as engine from '@/engine';
 import { useData, useSnapshot, useToday, useUnits } from '@/state/selectors';
+import { isNative, shareTextFile } from '@/native';
 import { actions, exportBackup, importBackup, loadDemo, resetAll, toast } from '@/state/store';
 import { BodyFigure } from '../figure/BodyFigure';
 import { Button, Dim, LinkButton, Panel, Screen, SectionTitle, Segmented, Sheet, cx, kit } from '../kit/kit';
@@ -13,7 +14,7 @@ const SWITCHES = [
   ['sound', 'Sound', 'A tone when rest is over'],
   ['haptics', 'Haptics', 'Vibration on supported phones'],
   ['autoRest', 'Auto rest timer', 'Starts when you log a set'],
-  ['keepAwake', 'Keep screen awake', 'During a workout, where the browser allows it'],
+  ['keepAwake', 'Keep screen awake', isNative ? 'During a workout' : 'During a workout, where the browser allows it'],
   ['reducedMotion', 'Reduced motion', 'Stills instead of animation'],
 ] as const;
 
@@ -34,6 +35,13 @@ export function Me() {
   const close = (): void => setConfirm(null);
 
   const download = (): void => {
+    if (isNative) {
+      // No downloads folder inside an app: hand the file to the system share sheet instead.
+      void shareTextFile(`forma-backup-${today}.json`, exportBackup()).then((ok) => {
+        if (!ok) toast('The backup could not be shared');
+      });
+      return;
+    }
     const url = URL.createObjectURL(new Blob([exportBackup()], { type: 'application/json' }));
     const a = document.createElement('a');
     a.href = url;
@@ -141,7 +149,7 @@ export function Me() {
         </div>
       </Panel>
 
-      <p className="t-small">To add FORMA to your home screen, open the browser menu and choose “Install app” or “Add to Home Screen”. It then opens like any app and works offline.</p>
+      {!isNative && <p className="t-small">To add FORMA to your home screen, open the browser menu and choose “Install app” or “Add to Home Screen”. It then opens like any app and works offline.</p>}
 
       <footer className={s.footer}>
         <p className="t-small">{engine.DISCLAIMER}</p>

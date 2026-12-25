@@ -1,5 +1,17 @@
 /** Small audio and haptic cues. All of them fail silently where the browser says no. */
+import { nativeBuzz, nativeKeepAwake } from '../native';
+
 let ctx: AudioContext | null = null;
+
+/** Call from a tap: phones only let sound start from a touch, and the rest-over tone plays later on its own. */
+export function primeAudio(): void {
+  try {
+    ctx ??= new AudioContext();
+    if (ctx.state === 'suspended') void ctx.resume();
+  } catch {
+    // no audio
+  }
+}
 
 export function beep(kind: 'tick' | 'done' = 'done'): void {
   try {
@@ -26,6 +38,7 @@ export function beep(kind: 'tick' | 'done' = 'done'): void {
 }
 
 export function buzz(pattern: number | number[] = 30): void {
+  if (nativeBuzz(Array.isArray(pattern))) return;
   try {
     navigator.vibrate?.(pattern);
   } catch {
@@ -35,6 +48,8 @@ export function buzz(pattern: number | number[] = 30): void {
 
 /** Keeps the screen on while `active` is true, where the browser supports it. Returns a release function. */
 export function keepAwake(): () => void {
+  const native = nativeKeepAwake();
+  if (native) return native;
   let lock: { release: () => Promise<void> } | null = null;
   let released = false;
   const request = (): void => {

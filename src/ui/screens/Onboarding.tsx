@@ -6,6 +6,7 @@ import { useData, useToday } from '@/state/selectors';
 import { actions, loadDemo } from '@/state/store';
 import { BodyFigure } from '../figure/BodyFigure';
 import { Button, Chip, Choice, Dim, Field, IconButton, Note, NumberInput, Panel, Segmented, Stat, Stepper, Tag, TextInput, cx, kit } from '../kit/kit';
+import { useBackHandler } from '../back';
 import { back, href, navigate } from '../router';
 import { NowGoal, PhaseStrip, durationWords } from './parts';
 import s from './Onboarding.module.css';
@@ -104,6 +105,14 @@ export function Onboarding({ edit }: { edit?: boolean }) {
       return null;
     }
   }, [profile, blockers.length, d, today]);
+
+  // Android back: one step back, not out of the app.
+  useBackHandler(index >= 0, () => {
+    if (index > 0) setIndex((i) => i - 1);
+    else if (edit) back('me');
+    else setIndex(-1);
+    window.scrollTo(0, 0);
+  });
 
   if (step === null) return <Welcome onStart={() => setIndex(0)} />;
 

@@ -1,4 +1,9 @@
-/** Tiny key-value persistence: IndexedDB first, localStorage when it is unavailable. */
+/**
+ * Tiny key-value persistence. In the installed Android / iOS app the save is a file in the app's own
+ * data folder, with browser storage as a second copy. In a browser: IndexedDB, then localStorage.
+ */
+import { clearNativeValue, readNativeValue, writeNativeValue } from '../native';
+
 const DB_NAME = 'forma';
 const STORE = 'kv';
 const LS_PREFIX = 'forma:';
@@ -34,6 +39,8 @@ function run<T>(mode: IDBTransactionMode, fn: (store: IDBObjectStore) => IDBRequ
 }
 
 export async function loadValue<T>(key: string): Promise<T | null> {
+  const fromFile = await readNativeValue<T>(key);
+  if (fromFile !== null) return fromFile;
   try {
     const value = await run<unknown>('readonly', (s) => s.get(key));
     if (value !== undefined && value !== null) return value as T;
@@ -49,6 +56,7 @@ export async function loadValue<T>(key: string): Promise<T | null> {
 }
 
 export async function saveValue(key: string, value: unknown): Promise<void> {
+  await writeNativeValue(key, value);
   try {
     await run('readwrite', (s) => s.put(value, key));
     return;
@@ -63,6 +71,7 @@ export async function saveValue(key: string, value: unknown): Promise<void> {
 }
 
 export async function clearValue(key: string): Promise<void> {
+  await clearNativeValue(key);
   try {
     await run('readwrite', (s) => s.delete(key));
   } catch {

@@ -1,7 +1,10 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { initNative, isNative } from './native';
 import './styles/base.css';
+
+initNative();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');
@@ -12,7 +15,8 @@ createRoot(root).render(
   </StrictMode>,
 );
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+// The installed app ships its files inside the package; only the browser version needs the offline cache.
+if (import.meta.env.PROD && !isNative && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(() => {
       /* Offline support is a bonus; the app works without it. */

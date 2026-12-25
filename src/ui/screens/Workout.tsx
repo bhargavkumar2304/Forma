@@ -7,7 +7,8 @@ import { actions, toast } from '@/state/store';
 import { ExerciseDemo } from '../demo/ExerciseDemo';
 import { AchievementIcon, Button, Empty, IconButton, Note, Panel, Screen, Sheet, Stat, Stepper, Tag, TextInput, cx, kit } from '../kit/kit';
 import { href, navigate } from '../router';
-import { beep, buzz, keepAwake } from '../sound';
+import { useBackHandler } from '../back';
+import { beep, buzz, keepAwake, primeAudio } from '../sound';
 import s from './Workout.module.css';
 
 const ROLE_LABEL: Record<engine.SlotRole, string> = { main: 'Main lift', secondary: 'Secondary', accessory: 'Accessory', core: 'Core', conditioning: 'Conditioning' };
@@ -70,6 +71,7 @@ function Player({ onFinished }: { onFinished: (r: FinishResult) => void }) {
   const now = useNow(true, resting ? 250 : 1000);
 
   useEffect(() => setPicked(null), [cursor, item.prescription.exerciseId]);
+  useBackHandler(sheet === null, () => setSheet('leave'));
 
   // Rest timer end: one cue, then clear.
   const restLeft = active.restEndsAt === null ? 0 : Math.max(0, Math.ceil((active.restEndsAt - now) / 1000));
@@ -100,6 +102,7 @@ function Player({ onFinished }: { onFinished: (r: FinishResult) => void }) {
   const patch = (p: Partial<SetLog>): void => actions.updateSet(cursor, current, p);
   const logSet = (): void => {
     const wasDone = set.done;
+    if (data.settings.sound) primeAudio();
     patch({ done: true });
     if (data.settings.haptics) buzz(25);
     setPicked(null);

@@ -2,6 +2,7 @@
 import { ArrowLeft, Award, Check, ClipboardCheck, Dumbbell, Egg, Feather, Flag, Flame, Footprints, Layers, Milestone, Minus, Moon, NotebookPen, Pencil, Plus, Scale, Sunrise, Target, Timer, TrendingUp, Trophy, Weight, X, ArrowUp, ChevronsUp, type LucideIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
 import { dismissCelebration, useApp } from '@/state/store';
+import { useBackHandler } from '../back';
 import { back, href } from '../router';
 import s from './kit.module.css';
 
@@ -313,6 +314,7 @@ export function Sheet({ open, onClose, title, eyebrow, children, testId }: { ope
   // Kept in a ref so that a new callback identity does not re-run the effect and steal focus.
   const close = useRef(onClose);
   close.current = onClose;
+  useBackHandler(open, () => close.current());
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
