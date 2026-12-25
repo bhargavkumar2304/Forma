@@ -2,7 +2,7 @@
   "name": "forma",
   "private": true,
   "version": "1.0.0",
-  "description": "FORMA — builds a personalised training, nutrition and timeline plan toward your goal physique. Installable, offline, private.",
+  "description": "FORMA \u2014 builds a personalised training, nutrition and timeline plan toward your goal physique. Installable, offline, private.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,7 +12,12 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "e2e": "playwright test",
-    "shot": "node scripts/shot.mjs"
+    "shot": "node scripts/shot.mjs",
+    "native:sync": "npm run build && cap sync",
+    "native:assets": "node scripts/make-native-assets.mjs",
+    "android": "npm run build && cap sync android && cap open android",
+    "android:apk": "npm run build && cap sync android && cd android && ./gradlew assembleDebug",
+    "ios": "npm run build && cap sync ios && cap open ios"
   },
   "dependencies": {
     "@capacitor-community/keep-awake": "^8.0.1",

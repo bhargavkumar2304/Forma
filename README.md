@@ -2,7 +2,7 @@
 
 A personal plan toward the body you want, built from your own numbers and corrected every week from your own results.
 
-FORMA is an installable, offline-first web app (PWA). It runs on Android, iOS and desktop from one codebase, keeps all data on the device, and needs no account.
+FORMA is one codebase that ships three ways: a native Android app, a native iOS app, and an installable offline-first web app. It keeps all data on the device and needs no account.
 
 ## What it does
 
@@ -29,7 +29,49 @@ npm run preview    # serve the production build
 
 Add `?demo=1` to the address (for example `http://localhost:5173/?demo=1`) to explore with nine weeks of sample history. `?demo=home` and `?demo=gym` give other people. Demo sessions are never saved.
 
-To put it on a phone, host the `dist/` folder on any static host over HTTPS, open it, and choose "Install app" or "Add to Home Screen".
+## Android and iOS apps
+
+The same code ships as a native app on both platforms through [Capacitor](https://capacitorjs.com): `android/` is a complete Android Studio project and `ios/` a complete Xcode project, each wrapping the web build. In the native apps:
+
+- your data is saved as a file in the app's private storage (and included in the phone's own backup), not in browser storage;
+- the Android back button and back gesture close sheets, step back through set-up, ask before leaving a workout, and only then leave the app;
+- haptics, keep-screen-awake and the launch screen use the native APIs;
+- "Export backup" opens the system share sheet.
+
+### Android
+
+Needs Android Studio (or JDK 21 plus the Android SDK with platform 36).
+
+```bash
+npm install
+npm run android        # builds the web app, syncs it, opens Android Studio: press Run
+npm run android:apk    # or build a debug APK from the terminal:
+                       # android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+For the Play Store, build a signed release bundle in Android Studio (Build > Generate Signed App Bundle).
+
+### iOS
+
+Needs a Mac with Xcode 16 or later. An Apple ID is enough to run on your own iPhone; the App Store needs a paid Apple Developer account.
+
+```bash
+npm install
+npm run ios            # builds the web app, syncs it, opens Xcode
+```
+
+In Xcode: select the App target, choose your team under Signing & Capabilities, pick a device or simulator, press Run. Dependencies come through Swift Package Manager; there is no CocoaPods step.
+
+### Things to know
+
+- After any change to the web code, run `npm run native:sync` (the `android` and `ios` commands do it for you).
+- The app id is `app.forma.planner` (in `capacitor.config.ts`, `android/app/build.gradle` and the Xcode target). Change it to one you own before a first store release: it cannot change afterwards.
+- `npm run native:assets` redraws every launcher icon and launch screen from `public/icons/icon.svg`.
+- Capacitor is pinned to version 8 because version 9 needs Node 24.
+
+### Without a store
+
+Host the `dist/` folder on any static host over HTTPS, open it on the phone, and choose "Install app" or "Add to Home Screen". This is the installable web version; it works offline too.
 
 ## How it is built
 
@@ -39,6 +81,8 @@ src/engine/    Pure TypeScript. All the logic: body model, energy and macros, ro
                no clock: "today" and random seeds are passed in, so everything is testable.
 src/state/     One zustand store over the engine's actions, saved to IndexedDB.
 src/ui/        React screens, the design kit, the body figure, exercise animations, charts.
+src/native.ts  The only file that talks to Capacitor: storage, haptics, back button, sharing.
+android/ ios/  The native projects that wrap the web build.
 tests/e2e/     Playwright flows.
 dev/           Stand-alone pages for looking at the figure, the animations and the tokens.
 ```
