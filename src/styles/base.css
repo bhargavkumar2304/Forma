@@ -211,3 +211,20 @@ html[data-reduced-motion='true'] *::after {
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
 }
+
+/* Solid strip behind the phone's status bar, so scrolled content never runs under the clock. No height in a browser tab. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  height: var(--safe-top);
+  background: var(--bg);
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* Room for the status bar above and a sticky action button below when a focused field is scrolled into view. */
+input,
+textarea {
+  scroll-margin: calc(var(--safe-top) + 48px) 0 calc(var(--safe-bottom) + 112px);
+}

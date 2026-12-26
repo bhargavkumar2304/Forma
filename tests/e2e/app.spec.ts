@@ -157,6 +157,20 @@ test('every main screen renders without errors, at phone and desktop width', asy
   expect(problems).toEqual([]);
 });
 
+test('the field being typed in stays visible when the keyboard opens', async ({ page }) => {
+  await page.goto('/?fresh=1');
+  await page.click(id('onboarding-start'));
+  await page.click(id('input-weight'));
+  await page.setViewportSize({ width: 390, height: 560 }); // what a phone does when its keyboard opens
+  await expect
+    .poll(async () => {
+      const field = await page.locator(id('input-weight')).boundingBox();
+      const button = await page.locator(id('onboarding-next')).boundingBox();
+      return field && button ? field.y >= 0 && field.y + field.height <= button.y : false;
+    })
+    .toBe(true);
+});
+
 test('units switch to imperial across the app', async ({ page }) => {
   await page.goto('/?demo=1#/me');
   await page.locator(id('units-toggle')).getByRole('radio', { name: 'Imperial' }).click();

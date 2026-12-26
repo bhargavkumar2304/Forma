@@ -1,10 +1,13 @@
+// First, so that component styles can override the shared type classes.
+import './styles/base.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { initNative, isNative } from './native';
-import './styles/base.css';
+import { keepFieldVisible } from './ui/keyboard';
 
 initNative();
+keepFieldVisible();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root');

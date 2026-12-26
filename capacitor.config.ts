@@ -10,10 +10,6 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   backgroundColor: '#0a0c0e',
   zoomEnabled: false,
-  android: {
-    // Only for debug builds: lets chrome://inspect attach to the app.
-    webContentsDebuggingEnabled: false,
-  },
   ios: {
     // The app lays itself out under the status bar and home indicator with its own safe-area padding.
     contentInset: 'never',
