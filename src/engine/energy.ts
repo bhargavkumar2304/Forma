@@ -26,11 +26,14 @@ const HIGH_BODY_FAT_AGGRESSIVE_RATE = 1;
 const MAX_DEFICIT_SHARE: Record<Pace, number> = { relaxed: 0.18, steady: 0.23, aggressive: 0.28 };
 /** Alpert 2005: body fat can release roughly this much energy per kg per day. */
 const FAT_TRANSFER_KCAL_PER_KG = 69;
-/** Surplus as a share of maintenance (Iraki 2019: larger for novices, small for advanced lifters). */
+/**
+ * Surplus as a share of maintenance (Iraki 2019: larger for novices, small for advanced lifters).
+ * The fast pace eats no more than the steady one: muscle growth is the limit, so extra food only adds fat to lose later.
+ */
 const BUILD_SURPLUS: Record<Experience, Record<Pace, number>> = {
-  beginner: { relaxed: 0.07, steady: 0.1, aggressive: 0.14 },
-  intermediate: { relaxed: 0.05, steady: 0.07, aggressive: 0.1 },
-  advanced: { relaxed: 0.03, steady: 0.04, aggressive: 0.06 },
+  beginner: { relaxed: 0.07, steady: 0.1, aggressive: 0.1 },
+  intermediate: { relaxed: 0.05, steady: 0.07, aggressive: 0.07 },
+  advanced: { relaxed: 0.03, steady: 0.04, aggressive: 0.04 },
 };
 const SURPLUS_MIN = 150;
 const SURPLUS_MAX = 500;

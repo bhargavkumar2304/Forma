@@ -9,6 +9,13 @@ const WEEKS_PER_MONTH = 4.345;
 const MAX_PHASES = 14;
 /** Stop a lean build and trim once body fat reaches this (or target + 4, if higher). */
 const BULK_CEILING: Record<Sex, number> = { male: 17, female: 27 };
+/** Fewer switches between building and trimming save weeks, so a faster pace may build this much further (body-fat points) first. */
+const CEILING_LIFTS: Record<Pace, readonly number[]> = { relaxed: [0], steady: [0, 1], aggressive: [0, 1, 2, 3] };
+/** A less usual route has to save at least this many weeks. */
+const WORTH_WEEKS = 3;
+/** Near the healthy minimum weight there is no room to trim: keep building until this far above it, or to the higher ceiling. */
+const TRIM_ROOM_KG = 2.5;
+const LIGHT_CEILING: Record<Sex, number> = { male: 22, female: 32 };
 /** Lean enough to start building. */
 const LEAN_ENOUGH: Record<Sex, number> = { male: 14, female: 23 };
 /** Share of the potential lean-gain rate realised at maintenance (Barakat 2020: recomposition works best for novices). */
@@ -103,15 +110,42 @@ interface Draft {
 const fmtKg = (kg: number): string => `${round(kg, 1)} kg`;
 const fmtPct = (p: number): string => `${round(p, 1)} %`;
 
-/** Builds the whole plan over time: which phase when, how long, and the projected body each week. */
+interface Route {
+  ceilingLift: number;
+  reshapeFirst: boolean;
+}
+
+/**
+ * Builds the whole plan over time: which phase when, how long, and the projected body each week.
+ * Tries every sensible order of phases and keeps the shortest that reaches the goal. The weekly rates of
+ * fat loss and muscle gain, and all safety limits, are the same on every route.
+ */
 export function buildRoadmap(profile: Profile, goal: Goal): Roadmap {
+  const { target } = resolveGoal(profile, goal);
+  const missing = (r: Roadmap): number => {
+    const end = r.weekly[r.totalWeeks];
+    return end ? Math.max(0, target.leanKg - end.leanKg) + Math.max(0, end.bodyFatPct - target.bodyFatPct) / 2 : Infinity;
+  };
+  let best = buildRoute(profile, goal, { ceilingLift: 0, reshapeFirst: true });
+  for (const reshapeFirst of [true, false]) {
+    for (const ceilingLift of CEILING_LIFTS[goal.pace]) {
+      if (reshapeFirst && ceilingLift === 0) continue;
+      const r = buildRoute(profile, goal, { ceilingLift, reshapeFirst });
+      const better = r.reachesGoal !== best.reachesGoal ? r.reachesGoal : r.reachesGoal ? r.totalWeeks <= best.totalWeeks - WORTH_WEEKS : missing(r) < missing(best) - 0.5;
+      if (better) best = r;
+    }
+  }
+  return best;
+}
+
+function buildRoute(profile: Profile, goal: Goal, route: Route): Roadmap {
   const target = resolveGoal(profile, goal);
   const analysis = analyzeBody(profile);
   const sex = profile.sex;
   const tBf = target.target.bodyFatPct;
   const tLean = target.target.leanKg;
-  const ceiling = Math.max(BULK_CEILING[sex], tBf + 4);
-  const buildFloor = Math.min(Math.max(LEAN_ENOUGH[sex], tBf), ceiling - 3);
+  const ceiling = Math.max(BULK_CEILING[sex], tBf + 4) + route.ceilingLift;
+  const buildFloor = Math.min(Math.max(LEAN_ENOUGH[sex], tBf), ceiling - route.ceilingLift - 3);
   const minWeightKg = HEALTHY_BMI_MIN * (profile.heightCm / 100) ** 2;
   const startsUnderweight = bmi(profile.weightKg, profile.heightCm) < HEALTHY_BMI_MIN;
   const ctx: StepContext = { profile, pace: goal.pace, ceilingLeanKg: analysis.potential.ceilingLeanKg, targetBodyFatPct: tBf };
@@ -125,6 +159,8 @@ export function buildRoadmap(profile: Profile, goal: Goal): Roadmap {
   let stalled = false;
   let floorHit = false;
   let healthyFloorHit = false;
+  /** Trimming ran into the healthy minimum weight with muscle still to add: build next. */
+  let buildNext = false;
 
   const reached = (s: BodyState): boolean => s.bodyFatPct <= tBf + BF_TOLERANCE && s.leanKg >= tLean - LEAN_TOLERANCE;
   const realPhases = (): number => drafts.filter((d) => !d.dietBreak).length;
@@ -136,8 +172,8 @@ export function buildRoadmap(profile: Profile, goal: Goal): Roadmap {
     if (!needFat && !needLean) return null;
     const underweight = s.weightKg < minWeightKg + 0.5;
     if (!needLean) return underweight ? null : { type: 'cut', cutTo: tBf };
-    if (underweight || s.bodyFatPct <= buildFloor + 1) return { type: 'build', cutTo: tBf };
-    if (profile.experience === 'beginner' && drafts.length === 0 && s.bodyFatPct <= buildFloor + 6) return { type: 'recomp', cutTo: buildFloor };
+    if (buildNext || underweight || s.bodyFatPct <= buildFloor + 1) return { type: 'build', cutTo: tBf };
+    if (route.reshapeFirst && profile.experience === 'beginner' && drafts.length === 0 && s.bodyFatPct <= buildFloor + 6) return { type: 'recomp', cutTo: buildFloor };
     return { type: 'cut', cutTo: buildFloor };
   };
 
@@ -146,6 +182,7 @@ export function buildRoadmap(profile: Profile, goal: Goal): Roadmap {
   while (week < HORIZON_WEEKS && realPhases() < MAX_PHASES && !stalled) {
     const choice: { type: PhaseType; cutTo: number } | null = resume ?? decide(state);
     resume = null;
+    buildNext = false;
     if (!choice) break;
     const type: PhaseType = choice.type;
     const cutTo: number = choice.cutTo;
@@ -157,13 +194,14 @@ export function buildRoadmap(profile: Profile, goal: Goal): Roadmap {
     while (week < HORIZON_WEEKS) {
       const inPhase = week - startWeek;
       if (type === 'cut' && state.bodyFatPct <= cutTo) break;
-      if (type === 'build' && (state.leanKg >= tLean + 0.3 || (inPhase >= MIN_BUILD_WEEKS && state.bodyFatPct >= ceiling))) break;
+      if (type === 'build' && (state.leanKg >= tLean + 0.3 || (inPhase >= MIN_BUILD_WEEKS && state.bodyFatPct >= (state.weightKg < minWeightKg + TRIM_ROOM_KG ? Math.max(ceiling, LIGHT_CEILING[sex]) : ceiling)))) break;
       if (type === 'recomp' && (inPhase >= MAX_RECOMP_WEEKS || state.bodyFatPct <= buildFloor || tLean - state.leanKg <= 0)) break;
 
       const { next, deltaKcal } = stepWeek(state, type, ctx);
       if (type === 'cut') {
         if (next.weightKg < minWeightKg) {
-          healthyFloorHit = true;
+          if (tLean - state.leanKg > 0.4) buildNext = true;
+          else healthyFloorHit = true;
           break;
         }
         const lost = state.fatKg - next.fatKg;
@@ -202,7 +240,7 @@ export function buildRoadmap(profile: Profile, goal: Goal): Roadmap {
       points.push(state);
       resume = { type, cutTo };
     }
-    if (week === startWeek || healthyFloorHit) break;
+    if ((week === startWeek && !buildNext) || healthyFloorHit) break;
   }
 
   const reachesGoal = !stalled && (reached(state) || decide(state) === null);
