@@ -18,8 +18,8 @@ const config: CapacitorConfig = {
   },
   plugins: {
     SystemBars: {
-      // Dark interface: light clock and icons. `css` also gives the page --safe-area-inset-* values on old WebViews.
-      style: 'DARK',
+      // The app sets the icon colour to match its theme (src/native.ts). `css` gives the page --safe-area-inset-* values on old WebViews.
+      style: 'DEFAULT',
       insetsHandling: 'css',
       initialViewportFitValueHint: 'cover',
     },

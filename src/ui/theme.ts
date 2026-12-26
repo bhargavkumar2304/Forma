@@ -1,4 +1,5 @@
 /** Turns the look settings into attributes on <html>, and keeps the phone's status bar readable. */
+import { useSyncExternalStore } from 'react';
 import type { Settings } from '@/engine';
 import { setNativeBars } from '../native';
 
@@ -7,7 +8,17 @@ export type Shown = 'light' | 'dark';
 const MIRROR = 'forma:look';
 const system = window.matchMedia('(prefers-color-scheme: light)');
 
-export const shownTheme = (theme: Settings['theme']): Shown => (theme === 'system' ? (system.matches ? 'light' : 'dark') : theme);
+const shownTheme = (theme: Settings['theme']): Shown => (theme === 'system' ? (system.matches ? 'light' : 'dark') : theme);
+
+const watchers = new Set<() => void>();
+const onScreen = (): Shown => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+
+/** The theme on screen now. Follows `applyLook`, which alone reads the system setting, so the two cannot disagree. */
+export const useShownTheme = (): Shown =>
+  useSyncExternalStore((changed) => {
+    watchers.add(changed);
+    return () => watchers.delete(changed);
+  }, onScreen);
 
 let stop: (() => void) | null = null;
 
@@ -19,6 +30,7 @@ export function applyLook(look: Pick<Settings, 'theme' | 'textSize'>, remember: 
     root.dataset.text = look.textSize;
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
     setNativeBars(shown);
+    watchers.forEach((tell) => tell());
   };
   stop?.();
   stop = null;

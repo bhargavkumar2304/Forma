@@ -193,7 +193,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 5px 12px 5px 5px;
+  padding: 5px 5px 5px 14px;
   border-radius: var(--r-pill);
   border: 1px solid var(--line-2);
   background: var(--surface);
@@ -216,4 +216,19 @@
 .verdict {
   display: grid;
   gap: var(--s-3);
+}
+
+.stepMark {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-2);
+  display: grid;
+  place-items: center;
+  color: var(--volt-ink);
+}
+.stepDone {
+  background: var(--volt-fill);
+  border-color: var(--volt-fill);
 }

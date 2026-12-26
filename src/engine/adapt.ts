@@ -139,7 +139,7 @@ export function evaluateCheckIn({ plan, body, days, today }: CheckInArgs): Check
     return { ...base, verdict: 'phaseComplete', headline: `${phase.title} complete`, detail: `Your trend weight (${round(latest.trendKg, 1)} kg) has reached the phase target of ${round(phase.end.weightKg, 1)} kg.` };
   }
   if (phase.type === 'build' && !isLast && weeksIn >= 8 && (latest.trendKg >= phase.end.weightKg - 0.2 || weeksIn >= Math.ceil(phase.weeks * 1.3))) {
-    return { ...base, verdict: 'phaseComplete', headline: `${phase.title} complete`, detail: latest.trendKg >= phase.end.weightKg - 0.2 ? `Your trend weight (${round(latest.trendKg, 1)} kg) has reached the phase target of ${round(phase.end.weightKg, 1)} kg.` : 'This build has run its planned length. Time to move on.' };
+    return { ...base, verdict: 'phaseComplete', headline: `${phase.title} complete`, detail: latest.trendKg >= phase.end.weightKg - 0.2 ? `Your trend weight (${round(latest.trendKg, 1)} kg) has reached the phase target of ${round(phase.end.weightKg, 1)} kg.` : 'This phase has run its planned length. Time to move on.' };
   }
 
   // kcal/day needed to turn the observed rate into the planned one.
@@ -169,9 +169,9 @@ export function evaluateCheckIn({ plan, body, days, today }: CheckInArgs): Check
       : verdict === 'tooFast' && phase.type === 'cut'
       ? 'Losing faster than this costs muscle and energy, so calories come up a little.'
       : verdict === 'tooSlow' && phase.type === 'cut'
-        ? 'Your real maintenance is a little lower than the first estimate, so calories come down a little.'
+        ? 'You burn a little less than first estimated, so calories come down a little.'
         : verdict === 'tooSlow'
-          ? 'Muscle needs a surplus to grow, so calories come up a little.'
+          ? 'Muscle needs extra food to grow, so calories come up a little.'
           : 'Gaining faster than this mostly adds fat, so calories come down a little.';
   return { ...base, verdict, kcalAfter, headline, detail: `Your trend is ${show}; the plan is ${planned >= 0 ? '+' : '−'}${round(Math.abs(planned), 2)} %. ${why} New target: ${kcalAfter} kcal (${change > 0 ? '+' : '−'}${Math.abs(change)}).` };
 }

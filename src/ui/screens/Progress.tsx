@@ -6,6 +6,7 @@ import { useData, useSnapshot, useToday, useUnits, type Snapshot } from '@/state
 import { actions, toast } from '@/state/store';
 import { BarChart, LineChart, Radar, type LineSeries } from '../charts/charts';
 import { AchievementIcon, Bar, Button, Chip, Empty, Field, Note, NumberInput, Panel, Screen, SectionTitle, Segmented, Sheet, Stat, Stepper, Tag, cx, kit } from '../kit/kit';
+import { Help } from '../kit/Help';
 import s from './Progress.module.css';
 
 type Range = '4w' | '12w' | 'all';
@@ -109,7 +110,7 @@ function Attributes({ data, today }: { data: Data; today: IsoDate }) {
   }, [data, today]);
   return (
     <>
-      <SectionTitle>Attributes</SectionTitle>
+      <SectionTitle>Your fitness profile</SectionTitle>
       <Panel>
         <Radar axes={axes} size={240} ariaLabel={`Attributes out of 100: ${axes.map((a) => `${a.label} ${a.value}`).join(', ')}`} />
         <p className={cx('t-small', kit.center, s.caption)}>Scored from 0 to 100 using only what you have logged.</p>
@@ -290,12 +291,12 @@ function Composition({ snap, units }: { snap: Snapshot; units: UnitSystem }) {
   const unit = engine.weightUnit(units);
   return (
     <>
-      <SectionTitle>Body composition</SectionTitle>
+      <SectionTitle action={<Help term="body" />}>What your body is made of</SectionTitle>
       <Panel className={s.four}>
         <Stat label="Lean mass" value={engine.weightValue(body.leanKg, units)} unit={unit} sub="Everything that is not fat" />
         <Stat label="Fat mass" value={engine.weightValue(body.fatKg, units)} unit={unit} sub="Estimated weight of body fat" />
         <Stat label="BMI" value={engine.round(engine.bmi(body.weightKg, plan.profile.heightCm), 1)} sub="Weight relative to height" />
-        <Stat label="FFMI" value={engine.round(engine.ffmi(body.leanKg, plan.profile.heightCm), 1)} sub="Muscle relative to height" />
+        <Stat label="Muscle index" value={engine.round(engine.ffmi(body.leanKg, plan.profile.heightCm), 1)} sub="Muscle relative to height" />
       </Panel>
     </>
   );

@@ -250,7 +250,7 @@
   white-space: nowrap;
 }
 .segItemActive {
-  background: var(--surface-3);
+  background: var(--picked);
   color: var(--ink-hi);
   box-shadow: var(--shadow-1);
 }
@@ -326,7 +326,7 @@
   padding: 0 var(--s-3);
   border-radius: var(--r-md);
   border: 1px solid var(--line-2);
-  background: var(--bg-2);
+  background: var(--field);
   color: var(--ink-hi);
   font-size: var(--fs-lg);
   font-weight: 600;
@@ -362,7 +362,7 @@
   align-items: center;
   border: 1px solid var(--line-2);
   border-radius: var(--r-md);
-  background: var(--bg-2);
+  background: var(--field);
   overflow: hidden;
 }
 .stepperBtn {
@@ -522,6 +522,8 @@
   gap: var(--s-2);
 }
 .stackLoose {
+  display: grid;
+  min-width: 0;
   gap: var(--s-5);
 }
 .grid2 {

@@ -8,14 +8,15 @@ import { BodyFigure } from '../figure/BodyFigure';
 import { Button, Dim, LinkButton, Panel, Screen, SectionTitle, Segmented, Sheet, cx, kit } from '../kit/kit';
 import { href, navigate } from '../router';
 import { equipmentText } from './Library';
+import { ThemePicker } from './look';
 import s from './Me.module.css';
 
 const SWITCHES = [
   ['sound', 'Sound', 'A tone when rest is over'],
-  ['haptics', 'Haptics', 'Vibration on supported phones'],
+  ['haptics', 'Vibration', 'On phones that support it'],
   ['autoRest', 'Auto rest timer', 'Starts when you log a set'],
   ['keepAwake', 'Keep screen awake', isNative ? 'During a workout' : 'During a workout, where the browser allows it'],
-  ['reducedMotion', 'Reduced motion', 'Stills instead of animation'],
+  ['reducedMotion', 'Less animation', 'Still pictures instead of moving ones'],
 ] as const;
 
 export function Me() {
@@ -90,6 +91,22 @@ export function Me() {
 
       <SectionTitle>Settings</SectionTitle>
       <Panel>
+        <div className={s.units} data-testid="theme-picker">
+          <span className={s.rowTitle}>Theme</span>
+          <ThemePicker />
+        </div>
+        <div className={s.units} data-testid="text-size">
+          <span className={s.rowTitle}>Text size</span>
+          <Segmented
+            label="Text size"
+            value={data.settings.textSize}
+            onChange={(textSize) => actions.updateSettings({ textSize })}
+            options={[
+              { value: 'standard', label: 'Standard' },
+              { value: 'large', label: 'Large' },
+            ]}
+          />
+        </div>
         <div className={s.units} data-testid="units-toggle">
           <span className={s.rowTitle}>Units</span>
           <Segmented
@@ -97,8 +114,8 @@ export function Me() {
             value={units}
             onChange={(value) => actions.updateSettings({ units: value })}
             options={[
-              { value: 'metric', label: 'Metric' },
-              { value: 'imperial', label: 'Imperial' },
+              { value: 'metric', label: 'kg · cm' },
+              { value: 'imperial', label: 'lb · ft' },
             ]}
           />
         </div>
@@ -115,7 +132,7 @@ export function Me() {
         ))}
       </Panel>
 
-      <SectionTitle>Reference</SectionTitle>
+      <SectionTitle>Learn more</SectionTitle>
       <Panel>
         <a className={kit.listRow} href={href('library')}>
           <span className={cx(kit.grow, kit.hi)}>Exercise library</span>
@@ -141,7 +158,7 @@ export function Me() {
           </div>
           <input ref={file} type="file" accept=".json,application/json" hidden aria-label="Backup file" onChange={(e) => void restore(e)} />
           <Button block variant="quiet" icon={Database} onClick={() => setConfirm('demo')}>
-            Load demo data
+            Load example data
           </Button>
           <Button block variant="danger" icon={Trash2} onClick={() => setConfirm('reset')} data-testid="reset-all">
             Erase everything

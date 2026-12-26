@@ -173,7 +173,7 @@ test('the field being typed in stays visible when the keyboard opens', async ({ 
 
 test('units switch to imperial across the app', async ({ page }) => {
   await page.goto('/?demo=1#/me');
-  await page.locator(id('units-toggle')).getByRole('radio', { name: 'Imperial' }).click();
+  await page.locator(id('units-toggle')).getByRole('radio', { name: 'lb' }).click();
   await page.locator('nav a', { hasText: 'Today' }).click();
   await expect(page.locator(id('screen-today'))).toContainText('lb');
 });
@@ -197,4 +197,48 @@ test('the plan can be rebuilt with a new goal without losing history', async ({ 
     return { workouts: st.workouts.length, archetype: st.plan.goal.archetype };
   });
   expect(after).toEqual({ workouts: history, archetype: 'muscular' });
+});
+
+test('theme: switches, follows the device and is there before the app loads', async ({ page }) => {
+  const root = page.locator('html');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/');
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await page.locator(id('theme-button')).click();
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#f3f5f0');
+  // A chosen theme beats the device, and is set by the inline script even if the app never starts.
+  await page.route('**/src/main.tsx*', (r) => r.abort());
+  await page.route('**/assets/*.js', (r) => r.abort());
+  await page.reload();
+  await expect(root).toHaveAttribute('data-theme', 'light');
+});
+
+test('settings: theme and text size from the Me screen', async ({ page }) => {
+  await page.goto('/?demo=1#/me');
+  await page.locator(id('theme-picker')).getByRole('radio', { name: 'Light' }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.locator(id('text-size')).getByRole('radio', { name: 'Large' }).click();
+  for (const screen of ['today', 'plan', 'fuel', 'progress', 'me', 'library']) {
+    await page.goto(`/?demo=1#/${screen}`);
+    await page.waitForTimeout(150);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), screen).toBeLessThanOrEqual(0);
+  }
+});
+
+test('help explains a term, and the first steps can be hidden', async ({ page }) => {
+  await page.goto('/?demo=1#/plan');
+  await page.locator(id('help-phases')).click();
+  await expect(page.locator(id('sheet-help'))).toContainText('eat a little less than you burn');
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => {
+    const f = (window as unknown as { __forma: { get: () => object; set: (s: object) => void } }).__forma;
+    f.set({ ...f.get(), days: {} });
+    location.hash = '#/today';
+  });
+  await expect(page.locator(id('first-steps'))).toBeVisible();
+  await page.locator(id('close-guide')).click();
+  await expect(page.locator(id('first-steps'))).toHaveCount(0);
 });

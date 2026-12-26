@@ -8,13 +8,13 @@ FORMA is one codebase that ships three ways: a native Android app, a native iOS 
 
 1. **Measures where you are.** Height, weight and a body-fat estimate (pick the figure that looks like you, or use the tape-measure method).
 2. **Lets you pick where you want to be.** Six goal physiques per sex, or a custom body-fat and muscle target. Unrealistic targets are pulled back to what is achievable and healthy, and the app says why.
-3. **Builds a dated roadmap.** Cut, lean-build, recomp and maintenance phases in the right order, with diet breaks, a goal date, and calories and macros for each phase.
+3. **Builds a dated roadmap.** Phases for losing fat, building muscle, reshaping and maintaining, in the right order, with diet breaks, a goal date, and calories and macros for each phase.
 4. **Writes the training program.** A split that fits your days, session length, equipment (from nothing at all to a full gym) and sore joints, with 252 exercises, each with an animated demonstration, form cues and common mistakes.
 5. **Coaches each session.** Every set has a target taken from what you did last time. Bodyweight moves graduate to harder variations when you outgrow them.
 6. **Corrects itself.** A weekly review compares your real weight trend with the plan and moves calories by a small step, never below a safe floor.
-7. **Keeps you going.** XP, levels, 47 achievements, weekly quests and a streak that forgives a missed day. Nothing is taken away for missing a session.
+7. **Keeps you going.** XP, levels, 47 achievements, weekly goals and a streak that forgives a missed day. Nothing is taken away for missing a session.
 
-Also: a food log with 167 common foods, a generated meal plan that hits your macros for four diet styles, progress charts, personal records, metric and imperial units, backup export and import.
+Also: a food log with 167 common foods, a generated meal plan that hits your macros for four diet styles, progress charts, personal records, metric and imperial units, backup export and import. Light and dark themes (or match the device), a large text size, and a “?” next to gym terms that explains them in plain words.
 
 ## Run it
 

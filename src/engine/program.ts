@@ -377,7 +377,7 @@ export function cardioFor(profile: Profile, goal: Goal, phase: PhaseType): Cardi
   const description =
     type === 'mixed'
       ? `One easy session (${easy}) and one interval session: 8 rounds of 30 s hard, 90 s easy.`
-      : `${sessionsPerWeek === 1 ? 'Once' : 'Twice'} a week on non-lifting days: ${easy}. ${phase === 'cut' ? 'It adds to the deficit without costing recovery.' : 'It keeps your heart fit without eating into recovery.'}`;
+      : `${sessionsPerWeek === 1 ? 'Once' : 'Twice'} a week on non-lifting days: ${easy}. ${phase === 'cut' ? 'It helps with fat loss and is easy to recover from.' : 'It keeps your heart fit without eating into recovery.'}`;
   return { stepsPerDay, sessionsPerWeek, minutesPerSession, type, description };
 }
 
@@ -458,14 +458,14 @@ export function buildProgram(profile: Profile, goal: Goal, phase: PhaseType, opt
 
   const rationale: string[] = [split.why];
   const longest = Math.max(...sessions.map((s) => s.estMinutes));
-  rationale.push(`Sessions are built to fit your ${profile.sessionMinutes} minutes (longest: about ${longest}). The most important lifts come first, so a cut-short session still counts.`);
+  rationale.push(`Sessions are built to fit your ${profile.sessionMinutes} minutes (longest: about ${longest}). The most important lifts come first, so a shortened session still counts.`);
   if (profile.equipment.length === 0) rationale.push('No equipment needed: bodyweight progressions get harder as you get stronger, from easier variations up to advanced ones.');
   else if (!profile.equipment.includes('barbell') && !profile.equipment.includes('machines')) rationale.push('Built around the equipment you have, with bodyweight progressions filling the gaps.');
   if (goal.focus.length > 0) rationale.push(`Extra sets go to your priority areas: ${goal.focus.map((f) => FOCUS_INFO[f].label.toLowerCase()).join(', ')}.`);
   if (profile.limitations.length > 0) rationale.push(`Moves that load your ${profile.limitations.map(limitationLabel).join(', ')} heavily are left out and replaced with joint-friendlier options.`);
-  if (phase === 'cut') rationale.push('In a cut the weights stay heavy to tell your body to keep its muscle; a little accessory volume is trimmed to match lower recovery.');
-  if (phase === 'build') rationale.push('In a build, the goal each session is to beat last time by a rep or a small load jump. That is what turns the extra food into muscle.');
-  rationale.push(`Every ${deloadEveryWeeks}th week is a lighter deload week so that joints and motivation recover before the next push.`);
+  if (phase === 'cut') rationale.push('While you lose fat the weights stay heavy, which tells your body to keep its muscle. A few of the smaller sets are dropped because you recover a little slower.');
+  if (phase === 'build') rationale.push('While you build muscle, the goal each session is to beat last time by one rep or a little weight. That is what turns the extra food into muscle.');
+  rationale.push(`Every ${deloadEveryWeeks}th week is an easy week so that joints and motivation recover before the next push.`);
 
   return { split: split.id, splitName: split.name, daysPerWeek: profile.daysPerWeek, rotation: split.rotation, sessions, weeklySets, cardio: cardioFor(profile, goal, phase), deloadEveryWeeks, rationale, phaseType: phase, seed };
 }

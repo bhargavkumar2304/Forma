@@ -19,7 +19,7 @@ const SLOT_NAME: Record<MealSlot, string> = { breakfast: 'Breakfast', lunch: 'Lu
 const STARTERS = ['chicken-breast', 'egg', 'greek-yogurt-0', 'tofu-firm', 'lentils-cooked', 'white-rice', 'oats', 'bread-wholemeal', 'potato-boiled', 'banana', 'apple', 'broccoli', 'milk-semi', 'soy-milk', 'whey', 'plant-protein', 'olive-oil', 'almonds'];
 
 const num = (n: number): string => Math.round(n).toLocaleString('en-US');
-const macroLine = (m: { proteinG: number; carbsG: number; fatG: number }): string => `P ${Math.round(m.proteinG)} · C ${Math.round(m.carbsG)} · F ${Math.round(m.fatG)}`;
+const macroLine = (m: { proteinG: number; carbsG: number; fatG: number }): string => `Protein ${Math.round(m.proteinG)} · Carbs ${Math.round(m.carbsG)} · Fat ${Math.round(m.fatG)} g`;
 const slotsFor = (plan: Plan): MealSlot[] => [...new Set(engine.mealSlots(plan.profile.mealsPerDay))];
 
 export function Fuel() {
@@ -46,7 +46,7 @@ export function Fuel() {
   };
 
   return (
-    <Screen testId="screen-fuel" eyebrow="Nutrition" title="Fuel">
+    <Screen testId="screen-fuel" eyebrow="Eat for your goal" title="Food">
       <div className={s.days}>
         <IconButton icon={ChevronLeft} label="Previous day" lined onClick={() => go(-1)} data-testid="day-prev" />
         <div className={s.dayName} aria-live="polite">
@@ -60,7 +60,7 @@ export function Fuel() {
 
       <div data-testid="fuel-tabs">
         <Segmented<Tab>
-          label="Fuel view"
+          label="Food view"
           value={tab}
           onChange={setTab}
           options={[
@@ -328,7 +328,7 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
           >
             Add to log
           </Button>
-          <p className="t-small">Name and calories are needed. Blank macros count as zero.</p>
+          <p className="t-small">Name and calories are needed. Anything left blank counts as zero.</p>
         </>
       ) : (
         <>

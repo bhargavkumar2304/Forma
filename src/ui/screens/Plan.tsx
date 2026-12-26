@@ -6,6 +6,7 @@ import { PHASE_COLOR, useData, useSnapshot, useToday, useUnits } from '@/state/s
 import { actions } from '@/state/store';
 import { LineChart, type LineSeries } from '../charts/charts';
 import { Bar, Button, Dim, LinkButton, Note, Panel, Screen, SectionTitle, Segmented, Stat, Tag, cx, kit } from '../kit/kit';
+import { Help } from '../kit/Help';
 import { href, navigate, useRoute } from '../router';
 import { NowGoal, PhaseStrip, durationWords } from './parts';
 import s from './Plan.module.css';
@@ -16,7 +17,7 @@ const TABS: ReadonlyArray<{ value: Tab; label: string }> = [
   { value: 'training', label: 'Training' },
   { value: 'why', label: 'Why' },
 ];
-const PHASE_VERB: Record<PhaseType, string> = { cut: 'Lose fat, keep muscle', build: 'Add muscle, stay lean', recomp: 'Trade fat for muscle', maintain: 'Hold and consolidate' };
+const PHASE_VERB: Record<PhaseType, string> = { cut: 'Lose fat, keep muscle', build: 'Add muscle, stay lean', recomp: 'Trade fat for muscle', maintain: 'Hold your new shape' };
 const signed = (v: number, unit = ''): string => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}${unit}`;
 
 export function Plan() {
@@ -106,7 +107,7 @@ function RoadmapTab({ plan }: { plan: PlanData }) {
         </Panel>
       )}
 
-      <SectionTitle>Phases</SectionTitle>
+      <SectionTitle action={<Help term="phases" />}>Phases</SectionTitle>
       {plan.roadmap.phases.map((p, i) => (
         <PhaseCard key={p.id} plan={plan} phase={p} index={i} units={units} today={today} />
       ))}
@@ -226,14 +227,14 @@ function TrainingTab({ plan }: { plan: PlanData }) {
           </div>
           <div>
             <Dim label="Session length" value={`about ${Math.round(program.sessions.reduce((n, x) => n + x.estMinutes, 0) / Math.max(1, program.sessions.length))} min`} />
-            <Dim label="Easy week" value={`every ${program.deloadEveryWeeks} weeks`} />
+            <Dim label={<>Easy week <Help term="easyWeek" /></>} value={`every ${program.deloadEveryWeeks} weeks`} />
             <Dim label="Order" value={program.rotation.map((id) => program.sessions.find((x) => x.id === id)?.name ?? id).join(' · ')} />
           </div>
-          {deload && <Note>This is a deload week: same exercises, fewer sets, lighter loads. It is part of the plan, not a step back.</Note>}
+          {deload && <Note>This is an easy week: same exercises, fewer sets, lighter weights. It is part of the plan, not a step back.</Note>}
         </div>
       </Panel>
 
-      <SectionTitle>Sessions</SectionTitle>
+      <SectionTitle action={<Help term="sets" />}>Sessions</SectionTitle>
       {program.sessions.map((session) => (
         <SessionCard key={session.id} session={session} isNext={session.id === next.id} open={open === session.id} onToggle={() => setOpen(open === session.id ? null : session.id)} />
       ))}
@@ -254,7 +255,7 @@ function TrainingTab({ plan }: { plan: PlanData }) {
           })}
         </div>
         <p className="t-small" style={{ marginTop: 12 }}>
-          Hard sets per week, counting half a set for muscles that assist. {plan.goal.focus.length > 0 ? 'Your focus areas are highlighted and get extra work.' : 'Around 10 or more per muscle is the range where most growth happens.'}
+          How many sets each muscle gets in a week. Muscles that only help count as half. {plan.goal.focus.length > 0 ? 'Your focus areas are highlighted and get extra work.' : 'Around 10 or more per muscle is the range where most growth happens.'}
         </p>
       </Panel>
 

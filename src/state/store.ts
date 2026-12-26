@@ -71,12 +71,20 @@ export function toast(text: string): void {
   }, 2600);
 }
 
+/** Plans saved before the plain-language names still carry the old phase titles. */
+const plainTitle = (title: string): string =>
+  title
+    .replace(/^Cut(?= \d|$)/, 'Lose fat')
+    .replace(/^(Lean build|Build)(?= \d|$)/, 'Build muscle')
+    .replace(/^Recomp(?= \d|$)/, 'Reshape');
+
 function sanitize(raw: unknown): AppState | null {
   if (!raw || typeof raw !== 'object') return null;
   const s = raw as Partial<AppState>;
   if (typeof s.schemaVersion !== 'number' || s.schemaVersion > engine.SCHEMA_VERSION) return null;
   if (!Array.isArray(s.workouts) || !Array.isArray(s.body) || typeof s.days !== 'object' || s.days === null) return null;
   const base = engine.emptyState();
+  if (s.plan) s.plan = { ...s.plan, roadmap: { ...s.plan.roadmap, phases: s.plan.roadmap.phases.map((p) => ({ ...p, title: plainTitle(p.title) })) } };
   // Unknown or missing fields fall back to defaults, so older saves keep loading.
   return { ...base, ...s, schemaVersion: engine.SCHEMA_VERSION, game: { ...base.game, ...s.game }, settings: { ...base.settings, ...s.settings } } as AppState;
 }

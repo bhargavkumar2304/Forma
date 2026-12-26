@@ -6,12 +6,12 @@ import { useData, useToday, useUnits } from '@/state/selectors';
 import { actions, toast } from '@/state/store';
 import { ExerciseDemo } from '../demo/ExerciseDemo';
 import { AchievementIcon, Button, Empty, IconButton, Note, Panel, Screen, Sheet, Stat, Stepper, Tag, TextInput, cx, kit } from '../kit/kit';
+import { Help } from '../kit/Help';
 import { href, navigate } from '../router';
 import { useBackHandler } from '../back';
 import { beep, buzz, keepAwake, primeAudio } from '../sound';
 import s from './Workout.module.css';
 
-const ROLE_LABEL: Record<engine.SlotRole, string> = { main: 'Main lift', secondary: 'Secondary', accessory: 'Accessory', core: 'Core', conditioning: 'Conditioning' };
 
 function useNow(active: boolean, everyMs = 500): number {
   const [now, setNow] = useState(() => Date.now());
@@ -133,7 +133,7 @@ function Player({ onFinished }: { onFinished: (r: FinishResult) => void }) {
         <div className={s.topText}>
           <span className={s.topName}>
             {active.name}
-            {active.deload ? ' · Deload' : ''}
+            {active.deload ? ' · Easy week' : ''}
           </span>
           <span className={s.clock}>
             {engine.formatClock(elapsed)} · {doneSets}/{totalSets} sets
@@ -155,7 +155,7 @@ function Player({ onFinished }: { onFinished: (r: FinishResult) => void }) {
         <Panel ticks className={s.stage}>
           <div className={s.stageTags}>
             <Tag>{`${cursor + 1} / ${active.items.length}`}</Tag>
-            {item.prescription.superset && <Tag color="var(--cyan)">{`Superset ${item.prescription.superset}`}</Tag>}
+            {item.prescription.superset && <Tag color="var(--cyan)">{`Back to back · ${item.prescription.superset}`}</Tag>}
           </div>
           <ExerciseDemo id={ex.id} size={210} playing={playing && !data.settings.reducedMotion} />
           <div className={s.stageTools}>
@@ -174,22 +174,24 @@ function Player({ onFinished }: { onFinished: (r: FinishResult) => void }) {
             </Button>
           </div>
           <div className={s.meta}>
-            <Tag>{ROLE_LABEL[item.prescription.role]}</Tag>
             <Tag>{`${lo}–${hi} ${ex.measure === 'seconds' ? 'sec' : 'reps'}${ex.unilateral ? ' / side' : ''}`}</Tag>
-            <Tag>{`${item.prescription.rir} in reserve`}</Tag>
+            <Tag>{`Stop with ${item.prescription.rir} left`}</Tag>
             <Tag>{`Rest ${engine.formatClock(item.prescription.restSec)}`}</Tag>
           </div>
           <p className={s.coach} data-testid="coach">
             {item.prescription.message}
           </p>
-          {item.prescription.warmupSets.length > 0 && current === 0 && !set.done && <p className="t-small">Ramp-up first: {item.prescription.warmupSets.map((w) => `${w.reps} × ${engine.formatWeight(w.weightKg ?? 0, units)}`).join(', then ')}.</p>}
+          {item.prescription.warmupSets.length > 0 && current === 0 && !set.done && <p className="t-small">Warm up first: {item.prescription.warmupSets.map((w) => `${w.reps} reps with ${engine.formatWeight(w.weightKg ?? 0, units)}`).join(', then ')}.</p>}
         </div>
 
         <Panel tone="raised" className={s.editor}>
           <div className={cx(kit.row, kit.rowBetween)}>
-            <span className="t-label" style={{ color: 'var(--ink-hi)' }}>
-              Set {current + 1} of {item.sets.length}
-              {set.done ? ' · logged' : ''}
+            <span className={kit.row} style={{ gap: 0 }}>
+              <span className="t-label" style={{ color: 'var(--ink-hi)' }}>
+                Set {current + 1} of {item.sets.length}
+                {set.done ? ' · logged' : ''}
+              </span>
+              <Help term="sets" />
             </span>
             <div className={kit.row} style={{ gap: 2 }}>
               <IconButton icon={Minus} size={16} label="Remove a set" onClick={() => actions.removeSet(cursor, item.sets.length - 1)} disabled={item.sets.length <= 1} />
@@ -209,8 +211,8 @@ function Player({ onFinished }: { onFinished: (r: FinishResult) => void }) {
             </div>
           </div>
           <div className={kit.stack} style={{ gap: 6 }}>
-            <span className="t-label">Reps left in the tank (optional)</span>
-            <div className={s.rir} role="radiogroup" aria-label="Reps in reserve">
+            <span className="t-label">How many more could you do? (optional)</span>
+            <div className={s.rir} role="radiogroup" aria-label="How many more reps you could have done">
               {[0, 1, 2, 3, 4].map((n) => (
                 <button key={n} type="button" role="radio" aria-checked={set.rir === n} className={cx(s.rirBtn, set.rir === n && s.rirOn)} onClick={() => patch(set.rir === n ? { rir: undefined } : { rir: n })}>
                   {n === 4 ? '4+' : n}
@@ -497,7 +499,7 @@ function Summary({ result }: { result: FinishResult }) {
   return (
     <Screen bare testId="screen-summary">
       <div className={s.summaryHero}>
-        <p className="t-label">{workout.deload ? 'Deload done' : 'Workout saved'}</p>
+        <p className="t-label">{workout.deload ? 'Easy session done' : 'Workout saved'}</p>
         <h1 className="t-display" style={{ fontSize: 'var(--fs-3xl)' }}>
           {workout.name}
         </h1>
@@ -512,7 +514,7 @@ function Summary({ result }: { result: FinishResult }) {
         <div className={kit.grid3}>
           <Stat label="Time" value={minutes} unit="min" size="var(--fs-xl)" />
           <Stat label="Sets" value={engine.workSetCount(workout)} size="var(--fs-xl)" />
-          <Stat label="Volume" value={engine.weightValue(engine.workoutVolumeKg(workout, bodyWeight), units, 0).toLocaleString('en-US')} unit={engine.weightUnit(units)} size="var(--fs-xl)" />
+          <Stat label="Total lifted" value={engine.weightValue(engine.workoutVolumeKg(workout, bodyWeight), units, 0).toLocaleString('en-US')} unit={engine.weightUnit(units)} size="var(--fs-xl)" />
         </div>
       </Panel>
       {(workout.records?.length ?? 0) > 0 && (
@@ -521,7 +523,7 @@ function Summary({ result }: { result: FinishResult }) {
             <div className={kit.row}>
               <Trophy size={16} color="var(--volt)" aria-hidden />
               <h2 className="t-label" style={{ color: 'var(--volt)' }}>
-                Personal records
+                Personal bests
               </h2>
             </div>
             <div className={s.records}>

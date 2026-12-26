@@ -7,6 +7,7 @@ import { actions, toast } from '@/state/store';
 import { BodyFigure } from '../figure/BodyFigure';
 import { Bar, Button, Dim, LinkButton, Note, NumberInput, Panel, Ring, Screen, SectionTitle, Sheet, Stat, Stepper, Tag, cx, kit } from '../kit/kit';
 import { href, navigate } from '../router';
+import { ThemeButton } from './look';
 import s from './Today.module.css';
 
 const dose = (slot: engine.ExerciseSlot): string => `${slot.sets} × ${slot.reps[0]}–${slot.reps[1]}${engine.getExercise(slot.exerciseId).measure === 'seconds' ? ' s' : ''}`;
@@ -47,14 +48,19 @@ export function Today() {
       eyebrow={`${engine.formatDayLong(today)} · Week ${snap.week + 1}`}
       title={plan.profile.name ? `Hi, ${plan.profile.name}` : 'Today'}
       right={
-        <a href={href('progress')} className={s.level} aria-label={`Level ${level.level}, ${level.title}`}>
-          <span className={cx('t-num', s.levelNum)}>{level.level}</span>
-          <span className="t-label" style={{ color: 'var(--ink-hi)' }}>
-            {level.title}
-          </span>
-        </a>
+        <>
+          <ThemeButton />
+          <a href={href('progress')} className={s.level} aria-label={`Level ${level.level}. Open your progress`}>
+            <span className="t-label" style={{ color: 'var(--ink-hi)' }}>
+              Level
+            </span>
+            <span className={cx('t-num', s.levelNum)}>{level.level}</span>
+          </a>
+        </>
       }
     >
+      <FirstSteps onHabit={() => setSheet('water')} />
+
       {/* where you are on the way to the goal */}
       <Panel ticks className={s.hero} onClick={() => navigate('plan')} label="Open your plan">
         <div className={s.heroFigure}>
@@ -63,7 +69,7 @@ export function Today() {
         <div className={s.heroBody}>
           <div className={kit.row}>
             <Tag color={PHASE_COLOR[phase.type]}>{phase.title}</Tag>
-            {snap.deload && <Tag color="var(--cyan)">Deload week</Tag>}
+            {snap.deload && <Tag color="var(--cyan)">Easy week</Tag>}
           </div>
           <div className={s.heroWeights}>
             <span className={cx('t-num', s.heroNow)}>{w(body.weightKg)}</span>
@@ -106,7 +112,7 @@ export function Today() {
           </div>
           <div className={s.summaryGrid}>
             <Stat label="Sets" value={engine.workSetCount(doneToday)} />
-            <Stat label="Records" value={doneToday.records?.length ?? 0} />
+            <Stat label="New bests" value={doneToday.records?.length ?? 0} />
             <Stat label="XP" value={`+${doneToday.xp ?? 0}`} color="var(--volt)" />
           </div>
           <p className="t-small">{nextDay ? `Next up: ${upNext.name} on ${engine.formatDayLong(nextDay)}.` : 'Rest, eat, sleep: that is where it turns into progress.'}</p>
@@ -162,7 +168,7 @@ export function Today() {
           </div>
           <div className={s.week}>
             {schedule.map((d) => (
-              <div key={d.date} className={cx(s.day, d.isToday && s.dayToday, d.kind === 'done' && s.dayDone, d.kind === 'train' && s.dayTrain, d.kind === 'missed' && s.dayMissed, d.kind === 'rest' && s.dayRest)} title={d.kind === 'done' ? 'Done' : d.kind === 'train' ? (d.session?.name ?? 'Planned') : d.kind === 'missed' ? 'Missed — the session rolls forward' : 'Rest'}>
+              <div key={d.date} className={cx(s.day, d.isToday && s.dayToday, d.kind === 'done' && s.dayDone, d.kind === 'train' && s.dayTrain, d.kind === 'missed' && s.dayMissed, d.kind === 'rest' && s.dayRest)} title={d.kind === 'done' ? 'Done' : d.kind === 'train' ? (d.session?.name ?? 'Planned') : d.kind === 'missed' ? 'Missed: the session moves to your next training day' : 'Rest'}>
                 <span className="t-label" style={d.isToday ? { color: 'var(--ink-hi)' } : undefined}>
                   {engine.WEEKDAY_SHORT[d.weekday]}
                 </span>
@@ -196,7 +202,7 @@ export function Today() {
         </Panel>
       )}
 
-      {/* fuel */}
+      {/* food */}
       <SectionTitle
         action={
           <a href={href('fuel')} className="t-label" style={{ color: 'var(--volt)', display: 'inline-flex', alignItems: 'center', gap: 2, minHeight: 44, margin: '-14px 0', padding: '0 4px' }}>
@@ -204,7 +210,7 @@ export function Today() {
           </a>
         }
       >
-        Fuel
+        Food today
       </SectionTitle>
       <Panel onClick={() => navigate('fuel')} label="Open food log">
         <div className={s.fuel}>
@@ -241,6 +247,7 @@ export function Today() {
       </Panel>
 
       {/* habits */}
+      <SectionTitle>Healthy habits</SectionTitle>
       <div className={s.habits}>
         <button type="button" className={cx(s.habit, score.steps && s.habitDone)} onClick={() => setSheet('steps')} data-testid="habit-steps">
           <span className={cx(kit.row, kit.rowBetween)}>
@@ -287,7 +294,7 @@ export function Today() {
       )}
 
       {/* quests */}
-      <SectionTitle>This week’s quests</SectionTitle>
+      <SectionTitle>This week’s goals</SectionTitle>
       <Panel>
         {quests.map((q) => (
           <div key={q.id} className={s.quest}>
@@ -308,6 +315,36 @@ export function Today() {
       <QuickSheets sheet={sheet} onClose={() => setSheet(null)} />
       <ReviewSheet review={review} onClose={() => setReview(null)} />
     </Screen>
+  );
+}
+
+/** Shown until a new user has tried each part of the app once, or closes it. */
+function FirstSteps({ onHabit }: { onHabit: () => void }) {
+  const data = useData();
+  const days = Object.values(data.days);
+  const steps = [
+    { id: 'plan', title: 'Set your goal and get a plan', done: true, go: () => navigate('plan') },
+    { id: 'workout', title: 'Do your first workout', done: data.workouts.length > 0, go: () => document.querySelector('[data-testid="session-card"]')?.scrollIntoView({ block: 'center', behavior: data.settings.reducedMotion ? 'auto' : 'smooth' }) },
+    { id: 'food', title: 'Log something you ate', done: days.some((d) => d.foods.length > 0), go: () => navigate('fuel') },
+    { id: 'habit', title: 'Log a glass of water', done: days.some((d) => d.waterMl > 0), go: onHabit },
+  ];
+  if (data.settings.guideClosed || steps.every((x) => x.done)) return null;
+  return (
+    <Panel testId="first-steps">
+      <div className={cx(kit.row, kit.rowBetween)}>
+        <h2 className="t-h3">Getting started</h2>
+        <Button size="sm" variant="quiet" onClick={() => actions.updateSettings({ guideClosed: true })} data-testid="close-guide">
+          Hide
+        </Button>
+      </div>
+      {steps.map((x) => (
+        <button key={x.id} type="button" className={kit.listRow} onClick={x.go} disabled={x.done} style={{ width: '100%', textAlign: 'left' }}>
+          <span className={cx(s.stepMark, x.done && s.stepDone)}>{x.done && <Check size={13} strokeWidth={3} aria-label="Done" />}</span>
+          <span className={cx(kit.grow, !x.done && kit.hi)}>{x.title}</span>
+          {!x.done && <ChevronRight size={16} aria-hidden />}
+        </button>
+      ))}
+    </Panel>
   );
 }
 
@@ -407,7 +444,7 @@ function ReviewSheet({ review, onClose }: { review: CheckIn | null; onClose: () 
             <Stat label="Calories" value={review.kcalAfter} color={review.kcalAfter !== review.kcalBefore ? 'var(--volt)' : undefined} unit="kcal" size="var(--fs-xl)" />
           </div>
           {review.verdict === 'phaseComplete' && <Note>Now in: {snap.phase.title}. {snap.phase.rationale}</Note>}
-          {review.observedTdee !== null && <Dim label="Measured maintenance" value={`${review.observedTdee} kcal`} />}
+          {review.observedTdee !== null && <Dim label="You burn about" value={`${review.observedTdee} kcal a day`} />}
           <Button variant="primary" block size="lg" onClick={onClose}>
             Got it
           </Button>

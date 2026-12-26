@@ -6,6 +6,7 @@ import { useData, useToday } from '@/state/selectors';
 import { actions, loadDemo } from '@/state/store';
 import { BodyFigure } from '../figure/BodyFigure';
 import { Button, Chip, Choice, Dim, Field, IconButton, Note, NumberInput, Panel, Segmented, Stat, Stepper, Tag, TextInput, cx, kit } from '../kit/kit';
+import { ThemeButton } from './look';
 import { useBackHandler } from '../back';
 import { back, href, navigate } from '../router';
 import { NowGoal, PhaseStrip, durationWords } from './parts';
@@ -205,6 +206,9 @@ function Heading({ eyebrow, title, children }: { eyebrow: string; title: string;
 function Welcome({ onStart }: { onStart: () => void }) {
   return (
     <div className={s.wrap} data-testid="onboarding-welcome">
+      <div className={s.welcomeTheme}>
+        <ThemeButton />
+      </div>
       <div className={s.welcome}>
         <div className={s.welcomeFigure} aria-hidden>
           <BodyFigure height={210} current={{ sex: 'male', bodyFatPct: 27, ffmi: 19.5 }} target={{ sex: 'male', bodyFatPct: 12, ffmi: 21.5 }} annotate />
@@ -216,9 +220,9 @@ function Welcome({ onStart }: { onStart: () => void }) {
         </div>
         <div className={s.points}>
           {[
-            ['01', 'A roadmap with dates: cut, build or recomp phases sized to you.'],
+            ['01', 'A roadmap with dates: when to lose fat, when to build muscle.'],
             ['02', 'Training that fits your days, your equipment and your joints.'],
-            ['03', 'Calories and protein that adapt to your real weight trend.'],
+            ['03', 'Food targets that adjust to your real results.'],
           ].map(([num, text]) => (
             <div key={num} className={s.point}>
               <span className="t-label" style={{ color: 'var(--volt)' }}>
@@ -241,7 +245,7 @@ function Welcome({ onStart }: { onStart: () => void }) {
               navigate('today', { replace: true });
             }}
           >
-            Look around with demo data
+            Look around with an example first
           </Button>
           <p className="t-small" style={{ textAlign: 'center' }}>
             Takes about two minutes. Everything stays on this device. For adults 18+. <a href={href('science')}>How it works</a>
@@ -369,7 +373,7 @@ function Training({ d, set }: StepProps) {
   const levels: Array<[Experience, string, string]> = [['beginner', 'New or returning', 'Less than a year of consistent strength training'], ['intermediate', 'Trained', 'One to three years of consistent, progressive training'], ['advanced', 'Experienced', 'More than three years, progress now comes slowly']];
   return (
     <>
-      <Heading eyebrow="Step 3 · Training age" title="How trained are you?">
+      <Heading eyebrow="Step 3 · Experience" title="How trained are you?">
         This sets how fast muscle can realistically come, how much work each session holds, and where you start.
       </Heading>
       <div className={kit.stack} role="radiogroup" aria-label="Experience">

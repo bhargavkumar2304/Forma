@@ -14,7 +14,8 @@ public class MainActivity extends BridgeActivity {
         // Android 15 and later always draw behind the system bars. Do the same on older versions,
         // or the system insets the page and its own safe-area padding is then added a second time.
         // After super: it switches from the launch theme, which would otherwise leave a title bar behind.
-        SystemBarStyle dark = SystemBarStyle.dark(Color.TRANSPARENT);
-        EdgeToEdge.enable(this, dark, dark);
+        // The app then sets light or dark icons itself, to match its own theme (src/native.ts).
+        SystemBarStyle bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT);
+        EdgeToEdge.enable(this, bars, bars);
     }
 }

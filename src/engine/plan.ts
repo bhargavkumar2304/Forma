@@ -115,7 +115,7 @@ export function nextTrainingDay(plan: Plan, today: IsoDate): IsoDate | null {
 export const dateOfWeek = (plan: Plan, week: number): IsoDate => addDays(plan.startDate, week * 7);
 
 const kg = (v: number): string => `${round(v, 1)} kg`;
-const PHASE_NOUN: Record<Phase['type'], string> = { cut: 'a cut', build: 'a lean build', recomp: 'a recomp', maintain: 'maintenance' };
+const PHASE_NOUN: Record<Phase['type'], string> = { cut: 'losing fat', build: 'building muscle', recomp: 'reshaping', maintain: 'maintaining' };
 
 /** Short, honest "why" texts for every number in the plan. */
 export function buildExplanations(plan: Plan): Explanation[] {
@@ -140,19 +140,19 @@ export function buildExplanations(plan: Plan): Explanation[] {
   out.push({
     id: 'protein',
     title: `Why ${n.proteinG} g protein`,
-    body: `That is ${round(n.proteinG / lean, 1)} g per kg of lean mass (${round(n.proteinG / profile.weightKg, 1)} g per kg of body weight). ${phase.type === 'cut' ? 'In a deficit, higher protein is the best-supported way to keep muscle and stay full.' : 'It is the range where studies stop finding extra muscle gain from more protein.'} Fat is set to at least ${n.fatG} g for hormones and health, and carbohydrate (${n.carbsG} g) takes the rest to fuel training.`,
+    body: `That is ${round(n.proteinG / lean, 1)} g per kg of lean mass (${round(n.proteinG / profile.weightKg, 1)} g per kg of body weight). ${phase.type === 'cut' ? 'While losing fat, higher protein is the best-supported way to keep muscle and stay full.' : 'It is the range where studies stop finding extra muscle gain from more protein.'} Fat is set to at least ${n.fatG} g for hormones and health, and carbohydrate (${n.carbsG} g) takes the rest to fuel training.`,
     refs: ['morton2018', 'helms2014protein', 'helms2014prep'],
   });
   out.push({
     id: 'phases',
-    title: `${plan.phaseIndex === 0 ? 'Why you start with' : 'Why you are now in'} ${PHASE_NOUN[phase.type]}`,
+    title: `${plan.phaseIndex === 0 ? 'Why you start with' : 'Why you are now'} ${PHASE_NOUN[phase.type]}`,
     body: `${phase.rationale} ${roadmap.phases.length > 2 ? 'Later phases follow from where each one leaves you, and FORMA moves you on when your real numbers get there, not when the calendar says so.' : ''}`.trim(),
     refs: phase.type === 'cut' ? ['helms2014prep', 'byrne2018', 'trexler2014'] : phase.type === 'recomp' ? ['barakat2020', 'murphy2022'] : ['iraki2019'],
   });
   out.push({
     id: 'training',
     title: `Why ${program.splitName.toLowerCase()}`,
-    body: `${program.rationale[0] ?? ''} Training each muscle about twice a week with enough hard sets is what drives growth; the exact split matters much less than showing up. Most sets stop one to three reps short of failure: close enough to count, not so close that you cannot recover.`,
+    body: `${program.rationale[0] ?? ''} Training each muscle about twice a week with enough hard sets is what drives growth; the exact split matters much less than showing up. Most sets stop when you could do only one to three more reps: close enough to count, not so close that you cannot recover.`,
     refs: ['schoenfeld2016frequency', 'schoenfeld2017volume', 'refalo2023'],
   });
   out.push({

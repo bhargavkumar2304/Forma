@@ -52,7 +52,7 @@ export function Panel(props: { children: ReactNode; tone?: 'flat' | 'raised' | '
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className={s.sectionTitle}>
-      <h2 className="t-label">{children}</h2>
+      <h2 className="t-h3">{children}</h2>
       {action}
     </div>
   );
@@ -393,7 +393,7 @@ export function Overlays() {
             <span className={s.celebrateIcon}>{c.kind === 'level' ? <ChevronsUp size={22} aria-hidden /> : <AchievementIcon name={c.kind === 'quest' ? 'target' : c.icon} size={22} />}</span>
             <span className={s.grow} style={{ display: 'grid', gap: 2 }}>
               <span className="t-label" style={{ color: 'var(--volt)' }}>
-                {c.kind === 'achievement' ? 'Achievement' : c.kind === 'level' ? 'Level up' : c.kind === 'chain' ? 'Progression' : 'Quest complete'}
+                {c.kind === 'achievement' ? 'Achievement' : c.kind === 'level' ? 'Level up' : c.kind === 'chain' ? 'New exercise unlocked' : 'Weekly goal done'}
                 {c.xp ? ` · +${c.xp} XP` : ''}
               </span>
               <span className="t-h3">{c.title}</span>

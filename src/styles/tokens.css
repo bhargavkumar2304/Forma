@@ -68,6 +68,8 @@
   --warn-line: rgba(255, 200, 74, 0.35);
   --danger-soft: rgba(255, 92, 92, 0.07);
   --danger-line: rgba(255, 92, 92, 0.38);
+  --field: var(--bg-2);
+  --picked: var(--surface-3);
   --backdrop: rgba(4, 6, 8, 0.66);
   --bar-bg: rgba(14, 17, 20, 0.92);
 
@@ -170,6 +172,8 @@ html[data-theme='light'] {
   --warn-line: rgba(170, 115, 0, 0.45);
   --danger-soft: rgba(200, 40, 40, 0.06);
   --danger-line: rgba(200, 40, 40, 0.4);
+  --field: #ffffff;
+  --picked: #ffffff;
   --backdrop: rgba(24, 30, 26, 0.45);
   --bar-bg: rgba(255, 255, 255, 0.94);
 

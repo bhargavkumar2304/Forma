@@ -119,7 +119,7 @@ const fmtSets = (sets: SetLog[], ex: Exercise, units: UnitSystem): string => {
   const same = values.every((v) => v === values[0]);
   const body = same ? `${sets.length}×${values[0]}` : values.join(', ');
   const weight = workingWeight(sets);
-  return `${body}${ex.measure === 'seconds' ? ' s' : ''}${weight > 0 ? ` @ ${formatWeight(weight, units)}` : ''}`;
+  return `${body}${ex.measure === 'seconds' ? ' s' : ''}${weight > 0 ? ` at ${formatWeight(weight, units)}` : ''}`;
 };
 
 /** What to do on one exercise today, and why. */
@@ -228,7 +228,7 @@ export function prescribeSlot(slot: ExerciseSlot, ctx: PrescribeContext, taken: 
     if (weight !== undefined && implement && ex.load === 'external') weight = Math.max(step, snapLoadKg(weight * 0.9, step));
     target = lo;
     basis = 'deload';
-    message = `Deload week: fewer sets, ${weight !== undefined ? `lighter (${w(weight)})` : 'well short of failure'}. It should feel easy. That is the point.`;
+    message = `Easy week: fewer sets, ${weight !== undefined ? `lighter (${w(weight)})` : 'and stop well before it gets hard'}. It should feel easy. That is the point.`;
   }
 
   const one: SetTarget = ex.measure === 'seconds' ? { seconds: target } : { reps: target };

@@ -49,12 +49,17 @@
   padding: var(--s-3) 0 calc(var(--safe-bottom) + var(--s-4));
   background: linear-gradient(180deg, transparent, var(--bg) 26%);
 }
+.welcomeTheme {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--s-3);
+}
 .welcome {
   flex: 1;
   display: grid;
   align-content: center;
   gap: var(--s-6);
-  padding: var(--s-8) 0;
+  padding: 0 0 var(--s-8);
 }
 .brand {
   font-size: clamp(3.4rem, 19vw, 5.2rem);

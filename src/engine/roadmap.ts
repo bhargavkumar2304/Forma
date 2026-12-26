@@ -31,13 +31,13 @@ const LEAN_TOLERANCE = 0.7;
 export function describePhase(type: PhaseType): { title: string; blurb: string } {
   switch (type) {
     case 'cut':
-      return { title: 'Cut', blurb: 'A calorie deficit with high protein and heavy training: lose fat, keep muscle.' };
+      return { title: 'Lose fat', blurb: 'Eat a little less than you burn, with plenty of protein and hard training: lose fat, keep muscle.' };
     case 'build':
-      return { title: 'Lean build', blurb: 'A small surplus and progressive overload: add muscle with as little fat as possible.' };
+      return { title: 'Build muscle', blurb: 'Eat a little more than you burn and keep getting stronger: add muscle with as little fat as possible.' };
     case 'recomp':
-      return { title: 'Recomp', blurb: 'Eat near maintenance and train hard: trade fat for muscle at the same weight.' };
+      return { title: 'Reshape', blurb: 'Eat about what you burn and train hard: trade fat for muscle at the same weight.' };
     case 'maintain':
-      return { title: 'Maintain', blurb: 'Eat at maintenance, keep training, let the new shape settle.' };
+      return { title: 'Maintain', blurb: 'Eat what you burn, keep training, let the new shape settle.' };
   }
 }
 
@@ -195,8 +195,8 @@ export function buildRoadmap(profile: Profile, goal: Goal): Roadmap {
         weeks: 1,
         start: state,
         end: state,
-        exit: 'One week, then back to the cut',
-        rationale: 'A week at maintenance calories. It restores training energy, eases hunger and makes the next stretch of the cut far easier to stick to.',
+        exit: 'One week, then back to losing fat',
+        rationale: 'A week of eating as much as you burn. It restores training energy, eases hunger and makes the next stretch of fat loss far easier to stick to.',
       });
       week += 1;
       points.push(state);
@@ -216,15 +216,15 @@ export function buildRoadmap(profile: Profile, goal: Goal): Roadmap {
       start: state,
       end: state,
       exit: 'Ongoing',
-      rationale: drafts.length === 0 ? 'You are already at this goal. Eat at maintenance, keep training, and set a new target when you are ready.' : 'Goal reached. Bring calories up to maintenance over a couple of weeks and keep training: this is where the new shape becomes your normal.',
+      rationale: drafts.length === 0 ? 'You are already at this goal. Eat as much as you burn, keep training, and set a new target when you are ready.' : 'Goal reached. Bring calories up to what you burn over a couple of weeks and keep training: this is where the new shape becomes your normal.',
     });
     for (let i = 0; i < FINAL_MAINTAIN_WEEKS; i++) points.push(state);
   } else if (healthyFloorHit) {
-    warnings.push(`The plan stops at ${fmtKg(state.weightKg)}, the bottom of the healthy weight range for your height, instead of cutting further.`);
+    warnings.push(`The plan stops at ${fmtKg(state.weightKg)}, the bottom of the healthy weight range for your height, instead of going lower.`);
   } else if (!stalled) {
     warnings.push(`This is a multi-year goal. The roadmap covers the first ${Math.round(totalWeeks / 4.345)} months and gets you to about ${fmtKg(state.weightKg)} at ${fmtPct(state.bodyFatPct)} body fat; FORMA re-plans the rest from your real progress.`);
   }
-  if (floorHit) warnings.push('Part of the cut runs at the minimum safe calories. Extra steps, not less food, are how to speed it up.');
+  if (floorHit) warnings.push('Part of the fat loss runs at the minimum safe calories. Extra steps, not less food, are how to speed it up.');
 
   for (let i = drafts.length - 1; i > 0; i--) {
     const a = drafts[i - 1];
@@ -257,7 +257,7 @@ export function buildRoadmap(profile: Profile, goal: Goal): Roadmap {
     if (d.dietBreak) title = 'Diet break';
     else {
       seen[d.type] += 1;
-      if (counts[d.type] > 1) title = `${d.type === 'build' ? 'Build' : title} ${seen[d.type]}`;
+      if (counts[d.type] > 1) title = `${title} ${seen[d.type]}`;
     }
     return {
       id: `p${i + 1}`,
@@ -293,20 +293,20 @@ function explain(
     return {
       exit: `Until body fat reaches ${fmtPct(cutTo)}`,
       rationale: final
-        ? `You are at ${fmtPct(start.bodyFatPct)} body fat and the goal is ${fmtPct(k.tBf)}. A steady deficit with high protein and heavy training takes the fat off while keeping the muscle you have.`
-        : `At ${fmtPct(start.bodyFatPct)} body fat, getting leaner first makes the building phase that follows cleaner: muscle gained from ${fmtPct(cutTo)} shows, and there is room to eat in a surplus.`,
+        ? `You are at ${fmtPct(start.bodyFatPct)} body fat and the goal is ${fmtPct(k.tBf)}. Eating a little less than you burn, with plenty of protein and hard training, takes the fat off while keeping the muscle you have.`
+        : `At ${fmtPct(start.bodyFatPct)} body fat, getting leaner first makes the building phase that follows cleaner: muscle gained from ${fmtPct(cutTo)} shows, and there is room to eat more.`,
     };
   }
   if (type === 'build') {
     return {
       exit: `Until you have added ${fmtKg(Math.max(0, k.tLean - start.leanKg))} of lean mass, or body fat reaches ${fmtPct(k.ceiling)}`,
-      rationale: `You are lean enough (${fmtPct(start.bodyFatPct)}) to put a small surplus to work. The plan adds muscle at the fastest rate your training age allows and stops before fat gain gets ahead of it.`,
+      rationale: `You are lean enough (${fmtPct(start.bodyFatPct)}) to build. A little extra food lets the plan add muscle at the fastest rate your experience allows and stops before fat gain gets ahead of it.`,
     };
   }
   if (type === 'recomp') {
     return {
       exit: `Until body fat reaches ${fmtPct(k.buildFloor)}, or 24 weeks`,
-      rationale: 'New lifters can lose fat and gain muscle at the same time. Eating close to maintenance with high protein lets you do both while you learn the lifts, with no hard dieting.',
+      rationale: 'New lifters can lose fat and gain muscle at the same time. Eating about what you burn, with plenty of protein, lets you do both while you learn the lifts, with no hard dieting.',
     };
   }
   return { exit: 'Ongoing', rationale: describePhase('maintain').blurb };

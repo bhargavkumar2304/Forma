@@ -6,10 +6,11 @@ const PORT = Number(process.env.FORMA_E2E_PORT ?? 5180);
 export default defineConfig({
   testDir: './tests/e2e',
   timeout: 60_000,
-  fullyParallel: false,
-  workers: 1,
+  fullyParallel: true,
+  workers: 4,
   reporter: [['list']],
   use: {
+    actionTimeout: 10_000,
     baseURL: `http://127.0.0.1:${PORT}`,
     channel: 'chrome',
     viewport: { width: 390, height: 844 },

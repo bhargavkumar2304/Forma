@@ -6,7 +6,7 @@
   padding: 0 var(--s-3);
   border-radius: var(--r-md);
   border: 1px solid var(--line-2);
-  background: var(--bg-2);
+  background: var(--field);
   color: var(--ink-dim);
 }
 .search:focus-within {

@@ -7,7 +7,7 @@ import { BodyFigure } from '../figure/BodyFigure';
 import { cx } from '../kit/kit';
 import s from './parts.module.css';
 
-const PHASE_NAME: Record<PhaseType, string> = { cut: 'Cut', build: 'Build', recomp: 'Recomp', maintain: 'Maintain' };
+const PHASE_NAME: Record<PhaseType, string> = { cut: 'Lose fat', build: 'Build muscle', recomp: 'Reshape', maintain: 'Maintain' };
 
 /** The whole roadmap as one proportional bar. */
 export function PhaseStrip({ plan, showLegend = true }: { plan: Plan; showLegend?: boolean }) {
