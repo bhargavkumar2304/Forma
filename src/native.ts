@@ -22,7 +22,6 @@ const TABS = new Set(['plan', 'fuel', 'progress', 'me']);
 export function initNative(): void {
   if (!isNative) return;
   document.documentElement.dataset.platform = platform;
-  quiet(SystemBars.setStyle({ style: SystemBarsStyle.Dark }));
   quiet(
     NativeApp.addListener('backButton', ({ canGoBack }) => {
       if (handleBack()) return;
@@ -32,6 +31,11 @@ export function initNative(): void {
       else window.history.back();
     }),
   );
+}
+
+/** Clock and icons: light on the dark theme, dark on the light one. */
+export function setNativeBars(theme: 'light' | 'dark'): void {
+  if (isNative) quiet(SystemBars.setStyle({ style: theme === 'dark' ? SystemBarsStyle.Dark : SystemBarsStyle.Light }));
 }
 
 /** The launch screen stays up until the saved data is on screen, so there is no flash of an empty app. */

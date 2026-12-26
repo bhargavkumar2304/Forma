@@ -189,8 +189,8 @@
   color: var(--volt-ink);
 }
 .setDone .setMark {
-  background: var(--volt);
-  border-color: var(--volt);
+  background: var(--volt-fill);
+  border-color: var(--volt-fill);
 }
 .foot {
   position: sticky;
@@ -198,7 +198,7 @@
   display: grid;
   gap: var(--s-2);
   padding: var(--s-3) 0 calc(var(--safe-bottom) + var(--s-3));
-  background: linear-gradient(180deg, rgba(10, 12, 14, 0), var(--bg) 22%);
+  background: linear-gradient(180deg, transparent, var(--bg) 22%);
 }
 .footRow {
   display: grid;

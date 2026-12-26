@@ -12,7 +12,7 @@ import { chainUpdates, detectRecords, prescribeExtra, prescribeSession, type Pre
 import { SCHEMA_VERSION } from './types';
 import type { Achievement, ActiveItem, ActiveWorkout, AppState, BodyLog, CheckIn, DayLog, FoodEntry, Goal, IsoDate, Profile, Quest, SetLog, Settings, SlotPrescription, WorkoutLog } from './types';
 
-export const DEFAULT_SETTINGS: Settings = { units: 'metric', sound: true, haptics: true, autoRest: true, keepAwake: true, reducedMotion: false };
+export const DEFAULT_SETTINGS: Settings = { units: 'metric', sound: true, haptics: true, autoRest: true, keepAwake: true, reducedMotion: false, theme: 'system', textSize: 'standard', guideClosed: false };
 
 export function emptyState(): AppState {
   return { schemaVersion: SCHEMA_VERSION, onboarded: false, profile: null, goal: null, plan: null, workouts: [], body: [], days: {}, activeWorkout: null, rotationIndex: 0, chainLevels: {}, swaps: {}, checkIns: [], game: { xp: 0, achievements: {}, questsPaid: {} }, settings: { ...DEFAULT_SETTINGS } };

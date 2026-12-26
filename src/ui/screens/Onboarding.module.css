@@ -47,7 +47,7 @@
   display: grid;
   gap: var(--s-2);
   padding: var(--s-3) 0 calc(var(--safe-bottom) + var(--s-4));
-  background: linear-gradient(180deg, rgba(10, 12, 14, 0), var(--bg) 26%);
+  background: linear-gradient(180deg, transparent, var(--bg) 26%);
 }
 .welcome {
   flex: 1;
@@ -105,7 +105,7 @@
 }
 .lookOn {
   border-color: var(--volt);
-  background: linear-gradient(180deg, rgba(200, 255, 61, 0.08), rgba(200, 255, 61, 0.02)), var(--surface);
+  background: var(--volt-tint), var(--surface);
 }
 .archetypes {
   display: grid;
@@ -127,7 +127,7 @@
 }
 .archetypeOn {
   border-color: var(--volt);
-  background: linear-gradient(180deg, rgba(200, 255, 61, 0.08), rgba(200, 255, 61, 0.02)), var(--surface);
+  background: var(--volt-tint), var(--surface);
 }
 .archetypeName {
   font-size: var(--fs-sm);
@@ -193,8 +193,8 @@
   transition: all var(--t-fast);
 }
 .dayBtnOn {
-  background: var(--volt);
-  border-color: var(--volt);
+  background: var(--volt-fill);
+  border-color: var(--volt-fill);
   color: var(--volt-ink);
   font-weight: 700;
 }
@@ -226,8 +226,8 @@
   color: var(--volt-ink);
 }
 .checkOn .checkBox {
-  background: var(--volt);
-  border-color: var(--volt);
+  background: var(--volt-fill);
+  border-color: var(--volt-fill);
 }
 .checkOn {
   border-color: var(--volt-line);

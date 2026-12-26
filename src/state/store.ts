@@ -119,14 +119,22 @@ export function demoState(today: IsoDate, variant = ''): AppState {
   return state;
 }
 
+/** How the app looks belongs to the device: it outlives a reset or a demo. */
+const look = (): Pick<Settings, 'theme' | 'textSize'> => {
+  const { theme, textSize } = useApp.getState().data.settings;
+  return { theme, textSize };
+};
+
 export function loadDemo(variant = ''): void {
   const today = useApp.getState().today;
-  useApp.setState({ data: demoState(today, variant), celebrations: [] });
+  const demo = demoState(today, variant);
+  useApp.setState({ data: { ...demo, settings: { ...demo.settings, ...look() } }, celebrations: [] });
   scheduleSave();
 }
 
 export function resetAll(): void {
-  useApp.setState({ data: engine.emptyState(), celebrations: [] });
+  const empty = engine.emptyState();
+  useApp.setState({ data: { ...empty, settings: { ...empty.settings, ...look() } }, celebrations: [] });
   // A demo or test session must never erase what is really saved on the device.
   if (!useApp.getState().volatile) void clearValue(KEY);
 }

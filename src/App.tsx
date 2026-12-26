@@ -1,9 +1,10 @@
 import { hideSplash } from './native';
 import { Activity, CalendarRange, CircleUser, House, Utensils } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import { hydrate, useApp } from '@/state/store';
 import { Overlays, TabBar } from '@/ui/kit/kit';
 import { navigate, useRoute } from '@/ui/router';
+import { applyLook } from '@/ui/theme';
 import { ExerciseDetail } from '@/ui/screens/ExerciseDetail';
 import { Fuel } from '@/ui/screens/Fuel';
 import { Library } from '@/ui/screens/Library';
@@ -18,7 +19,7 @@ import { Workout } from '@/ui/screens/Workout';
 const TABS = [
   { id: 'today', label: 'Today', icon: House },
   { id: 'plan', label: 'Plan', icon: CalendarRange },
-  { id: 'fuel', label: 'Fuel', icon: Utensils },
+  { id: 'fuel', label: 'Food', icon: Utensils },
   { id: 'progress', label: 'Progress', icon: Activity },
   { id: 'me', label: 'Me', icon: CircleUser },
 ] as const;
@@ -27,11 +28,18 @@ export function App() {
   const ready = useApp((s) => s.ready);
   const onboarded = useApp((s) => s.data.onboarded && s.data.plan !== null);
   const reducedMotion = useApp((s) => s.data.settings.reducedMotion);
+  const theme = useApp((s) => s.data.settings.theme);
+  const textSize = useApp((s) => s.data.settings.textSize);
+  const volatile = useApp((s) => s.volatile);
   const route = useRoute();
 
   useEffect(() => {
     void hydrate();
   }, []);
+  // Before the launch screen goes, so the app never flashes in the wrong theme.
+  useLayoutEffect(() => {
+    if (ready) applyLook({ theme, textSize }, !volatile);
+  }, [ready, theme, textSize, volatile]);
   useEffect(() => {
     if (ready) hideSplash();
   }, [ready]);

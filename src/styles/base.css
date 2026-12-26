@@ -97,7 +97,7 @@ svg {
 }
 
 ::selection {
-  background: var(--volt);
+  background: var(--volt-fill);
   color: var(--volt-ink);
 }
 
@@ -159,7 +159,7 @@ svg {
   font-family: var(--font-mono);
   font-size: var(--fs-micro);
   font-weight: 500;
-  letter-spacing: 0.09em;
+  letter-spacing: 0.06em;
   line-height: 1.2;
   text-transform: uppercase;
   color: var(--ink-dim);

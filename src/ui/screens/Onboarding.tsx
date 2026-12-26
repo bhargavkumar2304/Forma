@@ -498,7 +498,7 @@ function GoalStep({ d, set, profile, plan }: StepProps & { profile: Profile; pla
             <button key={a.id} type="button" role="radio" aria-checked={on} className={cx(s.archetype, on && s.archetypeOn)} onClick={() => set({ archetype: id, custom: false, focus: null })} data-testid={`archetype-${a.id}`}>
               <BodyFigure height={128} tone={on ? 'volt' : 'bone'} current={{ sex: profile.sex, bodyFatPct: a.bodyFatPct, ffmi: a.ffmi }} label={a.name} />
               <span className={s.archetypeName}>{a.name}</span>
-              <span className="t-label" style={{ fontSize: 9 }}>
+              <span className="t-label" style={{ fontSize: 'var(--fs-micro)' }}>
                 {a.bodyFatPct} % fat
               </span>
             </button>

@@ -213,7 +213,7 @@ export function Today() {
               <div className="t-num" style={{ fontSize: 'var(--fs-xl)' }}>
                 {Math.max(0, plan.nutrition.kcal - totals.kcal)}
               </div>
-              <div className="t-label" style={{ fontSize: 9, marginTop: 3 }}>
+              <div className="t-label" style={{ fontSize: 'var(--fs-micro)', marginTop: 3 }}>
                 kcal left
               </div>
             </div>
@@ -248,7 +248,7 @@ export function Today() {
             <Footprints size={14} color={score.steps ? 'var(--volt)' : 'var(--ink-faint)'} aria-hidden />
           </span>
           <span className={cx('t-num', s.habitValue)}>{day.steps === null ? '–' : day.steps >= 1000 ? `${engine.round(day.steps / 1000, 1)}k` : day.steps}</span>
-          <span className="t-label" style={{ fontSize: 9 }}>
+          <span className="t-label" style={{ fontSize: 'var(--fs-micro)' }}>
             of {engine.round(plan.habits.stepsPerDay / 1000, 1)}k
           </span>
         </button>
@@ -261,7 +261,7 @@ export function Today() {
             {engine.round(day.waterMl / 1000, 1)}
             <span className={s.habitUnit}>L</span>
           </span>
-          <span className="t-label" style={{ fontSize: 9 }}>
+          <span className="t-label" style={{ fontSize: 'var(--fs-micro)' }}>
             of {engine.round(plan.habits.waterMl / 1000, 1)} L
           </span>
         </button>
@@ -274,7 +274,7 @@ export function Today() {
             {day.sleepHours === null ? '–' : day.sleepHours}
             <span className={s.habitUnit}>h</span>
           </span>
-          <span className="t-label" style={{ fontSize: 9 }}>
+          <span className="t-label" style={{ fontSize: 'var(--fs-micro)' }}>
             7 h or more
           </span>
         </button>

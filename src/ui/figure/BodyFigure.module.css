@@ -1,15 +1,12 @@
 .figure {
-  --figure-top: #f1ecdf;
-  --figure-bottom: #cfc8b8;
-  --figure-ink: #2a2620;
   display: block;
   overflow: visible;
   flex: none;
 }
 .volt {
-  --figure-top: #dcff7a;
-  --figure-bottom: #a9dc2b;
-  --figure-ink: #1c2606;
+  --figure-top: var(--goal-top);
+  --figure-bottom: var(--goal-bottom);
+  --figure-ink: var(--goal-ink);
 }
 .body path {
   transition: d 600ms cubic-bezier(0.2, 0.8, 0.2, 1);

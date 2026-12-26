@@ -779,6 +779,11 @@ export interface Settings {
   /** Keep the screen awake during a workout (where the browser allows it). */
   keepAwake: boolean;
   reducedMotion: boolean;
+  /** `system` follows the phone or computer. */
+  theme: 'system' | 'light' | 'dark';
+  textSize: 'standard' | 'large';
+  /** The getting-started card on Today was closed. */
+  guideClosed: boolean;
 }
 
 export interface AppState {
