@@ -119,6 +119,14 @@ export function musclePotential(input: { sex: Sex; age: number; heightCm: number
   return { ceilingLeanKg: input.leanKg + remainingKg, remainingKg, monthlyRateKg: remainingKg * POTENTIAL_K };
 }
 
+/** The potential from a profile. A plan rebuilt midway keeps its first ceiling: starting the beginner curve again would promise too much. */
+function potentialOf(profile: Profile, leanKg: number): ReturnType<typeof musclePotential> {
+  const p = musclePotential({ sex: profile.sex, age: profile.age, heightCm: profile.heightCm, leanKg, experience: profile.experience });
+  if (profile.leanCeilingKg === undefined || profile.leanCeilingKg >= p.ceilingLeanKg) return p;
+  const remainingKg = Math.max(0, profile.leanCeilingKg - leanKg);
+  return { ceilingLeanKg: leanKg + remainingKg, remainingKg, monthlyRateKg: remainingKg * POTENTIAL_K };
+}
+
 export function analyzeBody(profile: Profile): BodyAnalysis {
   const state = composition(profile.weightKg, profile.bodyFatPct);
   return {
@@ -126,7 +134,7 @@ export function analyzeBody(profile: Profile): BodyAnalysis {
     bmi: bmi(profile.weightKg, profile.heightCm),
     ffmi: ffmi(state.leanKg, profile.heightCm),
     band: bodyFatBand(profile.sex, profile.bodyFatPct),
-    potential: musclePotential({ sex: profile.sex, age: profile.age, heightCm: profile.heightCm, leanKg: state.leanKg, experience: profile.experience }),
+    potential: potentialOf(profile, state.leanKg),
   };
 }
 
@@ -175,7 +183,7 @@ export function goalFromArchetype(profile: Profile, archetypeId: Exclude<Archety
  */
 export function resolveGoal(profile: Profile, goal: Goal): GoalTarget {
   const start = composition(profile.weightKg, profile.bodyFatPct);
-  const potential = musclePotential({ sex: profile.sex, age: profile.age, heightCm: profile.heightCm, leanKg: start.leanKg, experience: profile.experience });
+  const potential = potentialOf(profile, start.leanKg);
   const limits = TARGET_BODY_FAT_LIMITS[profile.sex];
   const notes: string[] = [];
   let adjusted = false;

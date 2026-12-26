@@ -240,6 +240,8 @@ export interface Profile {
   diet: DietStyle;
   mealsPerDay: 3 | 4 | 5;
   baseline: Baseline;
+  /** Set only when a running plan is rebuilt: the lean mass the original plan counted on being possible. */
+  leanCeilingKg?: number;
 }
 
 export type ArchetypeId = 'toned' | 'lean' | 'athletic' | 'muscular' | 'shredded' | 'powerful' | 'custom';

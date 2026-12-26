@@ -3,9 +3,9 @@ import { useMemo, useState } from 'react';
 import * as engine from '@/engine';
 import type { Phase, PhaseType, Plan as PlanData, SessionTemplate, UnitSystem } from '@/engine';
 import { PHASE_COLOR, useData, useSnapshot, useToday, useUnits } from '@/state/selectors';
-import { actions } from '@/state/store';
+import { actions, toast } from '@/state/store';
 import { LineChart, type LineSeries } from '../charts/charts';
-import { Bar, Button, Dim, LinkButton, Note, Panel, Screen, SectionTitle, Segmented, Stat, Tag, cx, kit } from '../kit/kit';
+import { Bar, Button, Dim, LinkButton, Note, Panel, Screen, SectionTitle, Segmented, Sheet, Stat, Tag, cx, kit } from '../kit/kit';
 import { Help } from '../kit/Help';
 import { href, navigate, useRoute } from '../router';
 import { NowGoal, PhaseStrip, durationWords } from './parts';
@@ -38,7 +38,7 @@ export function Plan() {
       }
     >
       <Segmented options={TABS} value={tab} onChange={setTab} label="Plan sections" />
-      {tab === 'roadmap' && <RoadmapTab plan={snap.plan} />}
+      {tab === 'roadmap' && <RoadmapTab plan={snap.plan} body={snap.body} />}
       {tab === 'training' && <TrainingTab plan={snap.plan} />}
       {tab === 'why' && <WhyTab plan={snap.plan} />}
     </Screen>
@@ -47,7 +47,78 @@ export function Plan() {
 
 // ───────────────────────────────────────────────────────────── roadmap
 
-function RoadmapTab({ plan }: { plan: PlanData }) {
+const SOONER_TITLE: Record<engine.SoonerOption['id'], string> = { update: 'Use a better route', pace: 'Go at the fast pace', most: 'Aim for most of the muscle first', half: 'Aim for half of the muscle first' };
+
+/** Answers "can it go faster?" with real dates instead of a slider. */
+function Sooner({ plan, body }: { plan: PlanData; body: engine.BodyState }) {
+  const today = useToday();
+  const units = useUnits();
+  const options = useMemo(() => engine.soonerOptions(plan, body, today), [plan, body, today]);
+  const [picked, setPicked] = useState<engine.SoonerOption | null>(null);
+  if (options.length === 0) return null;
+  const muscle = (o: engine.SoonerOption): string => `+${engine.formatWeight(o.muscleKg, units)} of muscle`;
+  const saved = (o: engine.SoonerOption): string => (o.savedWeeks !== null ? `${durationWords(o.savedWeeks).replace('about ', '')} sooner` : o.id === 'update' ? 'your plan now stops before the goal' : durationWords(o.weeks));
+  const detail = (o: engine.SoonerOption): string =>
+    o.id === 'update'
+      ? 'The planner found a shorter or more complete order of phases for the same goal.'
+      : o.id === 'pace'
+        ? 'Same goal. Fat-loss phases are stricter, still within safe limits.'
+        : `${muscle(o)} at the same body fat. A visible change much earlier; you can set the full goal again when you get there.`;
+  return (
+    <>
+      <SectionTitle>Get there sooner</SectionTitle>
+      <Panel testId="sooner">
+        {options.map((o) => (
+          <button key={o.id} type="button" className={kit.listRow} style={{ width: '100%', textAlign: 'left' }} onClick={() => setPicked(o)} data-testid={`sooner-${o.id}`}>
+            <span className={kit.grow}>
+              <span className={kit.hi} style={{ display: 'block', fontWeight: 650 }}>
+                {SOONER_TITLE[o.id]}
+              </span>
+              <span className="t-small" style={{ display: 'block' }}>
+                Goal by {engine.formatDay(o.date, true)} · {saved(o)}
+              </span>
+            </span>
+            <ArrowRight size={16} aria-hidden />
+          </button>
+        ))}
+        <p className="t-small" style={{ marginTop: 12 }}>
+          Muscle grows slowly for everyone, so eating or training far beyond the plan does not speed it up. Never missing protein, sleep or a session does the most to stay on time.
+        </p>
+      </Panel>
+      <Sheet open={picked !== null} onClose={() => setPicked(null)} eyebrow="Change your plan" title={picked ? SOONER_TITLE[picked.id] : ''} testId="sheet-sooner">
+        {picked && (
+          <>
+            <p className="t-body">{detail(picked)}</p>
+            <div>
+              <Dim label="Goal date" value={engine.formatDay(picked.date, true)} />
+              <Dim label="Takes" value={durationWords(picked.weeks)} />
+            </div>
+            <p className="t-small">Your plan is rebuilt from today. Workouts, weigh-ins and food logs are kept.</p>
+            <Button
+              variant="primary"
+              size="lg"
+              block
+              data-testid="apply-sooner"
+              onClick={() => {
+                actions.replan(picked.profile, picked.goal);
+                setPicked(null);
+                toast('Plan updated');
+                window.scrollTo(0, 0);
+              }}
+            >
+              Use this plan
+            </Button>
+            <Button block variant="quiet" onClick={() => setPicked(null)}>
+              Keep my plan
+            </Button>
+          </>
+        )}
+      </Sheet>
+    </>
+  );
+}
+
+function RoadmapTab({ plan, body }: { plan: PlanData; body: engine.BodyState }) {
   const data = useData();
   const today = useToday();
   const units = useUnits();
@@ -96,6 +167,8 @@ function RoadmapTab({ plan }: { plan: PlanData }) {
       {t.notes.map((n) => (
         <Note key={n}>{n}</Note>
       ))}
+
+      <Sooner plan={plan} body={body} />
 
       {plan.roadmap.weekly.length > 2 && (
         <Panel>

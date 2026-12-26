@@ -242,3 +242,14 @@ test('help explains a term, and the first steps can be hidden', async ({ page })
   await page.locator(id('close-guide')).click();
   await expect(page.locator(id('first-steps'))).toHaveCount(0);
 });
+
+test('get there sooner: an option rebuilds the plan with the promised date', async ({ page }) => {
+  await page.goto('/?demo=gym#/plan');
+  const option = page.locator('[data-testid^="sooner-"]').last();
+  const promised = (await option.textContent())!.match(/Goal by (.+?) ·/)![1]!;
+  await option.click();
+  await page.locator(id('apply-sooner')).click();
+  await expect(page.locator(id('screen-plan')).getByText(promised).first()).toBeVisible();
+  await page.locator('nav a', { hasText: 'Today' }).click();
+  await expect(page.locator(id('screen-today'))).toContainText(promised);
+});

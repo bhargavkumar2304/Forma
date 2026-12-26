@@ -138,6 +138,24 @@ export function buildRoadmap(profile: Profile, goal: Goal): Roadmap {
   return best;
 }
 
+/**
+ * The roadmap for the chosen pace, or for a gentler one when that arrives sooner: fat lost too fast
+ * takes muscle with it, which then has to be built again.
+ */
+export function chooseRoadmap(profile: Profile, goal: Goal): { roadmap: Roadmap; pace: Pace } {
+  let best = { roadmap: buildRoadmap(profile, goal), pace: goal.pace };
+  const gentler: Pace[] = goal.pace === 'aggressive' ? ['steady', 'relaxed'] : goal.pace === 'steady' ? ['relaxed'] : [];
+  for (const pace of gentler) {
+    const roadmap = buildRoadmap(profile, { ...goal, pace });
+    if (roadmap.reachesGoal && (!best.roadmap.reachesGoal || roadmap.totalWeeks <= best.roadmap.totalWeeks - WORTH_WEEKS)) best = { roadmap, pace };
+  }
+  if (best.pace !== goal.pace) {
+    const note = `This plan uses the ${best.pace} pace because it gets you there sooner: losing fat faster would cost muscle that you then have to rebuild.`;
+    best = { ...best, roadmap: { ...best.roadmap, warnings: [...best.roadmap.warnings, note] } };
+  }
+  return best;
+}
+
 function buildRoute(profile: Profile, goal: Goal, route: Route): Roadmap {
   const target = resolveGoal(profile, goal);
   const analysis = analyzeBody(profile);

@@ -8,7 +8,7 @@ FORMA is one codebase that ships three ways: a native Android app, a native iOS 
 
 1. **Measures where you are.** Height, weight and a body-fat estimate (pick the figure that looks like you, or use the tape-measure method).
 2. **Lets you pick where you want to be.** Six goal physiques per sex, or a custom body-fat and muscle target. Unrealistic targets are pulled back to what is achievable and healthy, and the app says why.
-3. **Builds a dated roadmap.** Phases for losing fat, building muscle, reshaping and maintaining, in the right order, with diet breaks, a goal date, and calories and macros for each phase.
+3. **Builds a dated roadmap.** Phases for losing fat, building muscle, reshaping and maintaining, in the right order, with diet breaks, a goal date, and calories and macros for each phase. It compares several safe orders of phases and keeps the quickest, and “Get there sooner” offers faster options with their dates.
 4. **Writes the training program.** A split that fits your days, session length, equipment (from nothing at all to a full gym) and sore joints, with 252 exercises, each with an animated demonstration, form cues and common mistakes.
 5. **Coaches each session.** Every set has a target taken from what you did last time. Bodyweight moves graduate to harder variations when you outgrow them.
 6. **Corrects itself.** A weekly review compares your real weight trend with the plan and moves calories by a small step, never below a safe floor.

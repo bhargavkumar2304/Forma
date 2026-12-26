@@ -13,6 +13,7 @@ export * from './program';
 export * from './progression';
 export * from './plan';
 export * from './adapt';
+export * from './sooner';
 export * from './gamify';
 export * from './actions';
 export * from './simulate';

@@ -565,7 +565,7 @@ function GoalStep({ d, set, profile, plan }: StepProps & { profile: Profile; pla
         </div>
       </Field>
       <Field label="Pace" hint={d.pace === 'aggressive' ? 'Faster, but hungrier and harder to sustain. FORMA still caps it at safe rates.' : d.pace === 'relaxed' ? 'Slower and easier to live with. Takes longer.' : 'The rate most people can hold while keeping muscle and energy.'}>
-        <Segmented label="Pace" value={d.pace} onChange={(pace) => set({ pace })} options={[{ value: 'relaxed', label: 'Relaxed' }, { value: 'steady', label: 'Steady' }, { value: 'aggressive', label: 'Aggressive' }]} />
+        <Segmented label="Pace" value={d.pace} onChange={(pace) => set({ pace })} options={[{ value: 'relaxed', label: 'Relaxed' }, { value: 'steady', label: 'Steady' }, { value: 'aggressive', label: 'Fast' }]} />
       </Field>
     </>
   );

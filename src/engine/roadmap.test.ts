@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { ARCHETYPES, TARGET_BODY_FAT_LIMITS, goalFromArchetype } from './body';
 import { CALORIE_FLOOR } from './energy';
-import { HORIZON_WEEKS, buildRoadmap } from './roadmap';
+import { HORIZON_WEEKS, buildRoadmap, chooseRoadmap } from './roadmap';
+import { addDays } from './dates';
+import { createPlan } from './plan';
+import { soonerOptions } from './sooner';
 import { makeProfile } from './testkit';
 import type { Experience, Goal, Pace, Profile, Roadmap, Sex } from './types';
 
@@ -137,5 +140,67 @@ describe('roadmap invariants over a grid', () => {
     const p = makeProfile();
     const g = goalFromArchetype(p, 'athletic');
     expect(buildRoadmap(p, g)).toEqual(buildRoadmap(p, g));
+  });
+});
+
+describe('getting there sooner', () => {
+  const light = (heightCm: number): Profile => makeProfile({ age: 25, heightCm, weightKg: 53, bodyFatPct: 20, daysPerWeek: 3, sessionMinutes: 45 });
+  const goal = (pace: Pace, targetLeanGainKg = 8.8): Goal => ({ archetype: 'custom', targetBodyFatPct: 14, targetLeanGainKg, focus: [], emphasis: 'aesthetic', pace });
+
+  it('a light beginner reaches the goal instead of stopping at the healthy minimum weight', () => {
+    for (const h of [168, 170, 173, 176]) {
+      const p = light(h);
+      const r = buildRoadmap(p, goal('steady'));
+      check(r, 'male');
+      expect(r.reachesGoal, `${h} cm`).toBe(true);
+      const healthy = 18.5 * (h / 100) ** 2;
+      for (const ph of r.phases) if (ph.type === 'cut') expect(ph.end.weightKg).toBeGreaterThanOrEqual(healthy - 1e-6);
+    }
+  });
+  it('a faster pace never ends later than a gentler one', () => {
+    for (const sex of ['male', 'female'] as Sex[])
+      for (const weightKg of [52, 68, 85, 115])
+        for (const bodyFatPct of sex === 'male' ? [12, 20, 30] : [20, 28, 38])
+          for (const experience of ['beginner', 'intermediate', 'advanced'] as Experience[])
+            for (const a of ARCHETYPES[sex]) {
+              const p = makeProfile({ sex, weightKg, bodyFatPct, experience, heightCm: sex === 'male' ? 176 : 164 });
+              const at = (pace: Pace): Roadmap => chooseRoadmap(p, goalFromArchetype(p, a.id as Exclude<typeof a.id, 'custom'>, pace)).roadmap;
+              const [slow, mid, fast] = [at('relaxed'), at('steady'), at('aggressive')];
+              for (const [gentle, quick] of [[slow, mid], [mid, fast], [slow, fast]] as const) {
+                if (!gentle.reachesGoal) continue;
+                expect(quick.reachesGoal).toBe(true);
+                expect(quick.totalWeeks).toBeLessThan(gentle.totalWeeks + 3);
+              }
+            }
+  });
+  it('offers options that keep their promise when applied', () => {
+    const today = '2026-12-27';
+    const p = light(170);
+    const plan = createPlan({ profile: p, goal: goal('relaxed'), today, now: 0 });
+    const options = soonerOptions(plan, plan.target.start, today);
+    expect(options.map((o) => o.id)).toContain('half');
+    for (const o of options) {
+      expect(o.weeks).toBeLessThan(plan.roadmap.totalWeeks);
+      const next = createPlan({ profile: o.profile, goal: o.goal, today, now: 0 });
+      expect(next.roadmap.reachesGoal).toBe(true);
+      expect(next.roadmap.totalWeeks).toBe(o.weeks);
+    }
+  });
+  it('offers a new route when a saved plan stops before the goal', () => {
+    const today = '2026-12-27';
+    const plan = createPlan({ profile: light(170), goal: goal('steady'), today, now: 0 });
+    const old = { ...plan, roadmap: { ...plan.roadmap, reachesGoal: false, totalWeeks: 19 } };
+    const [first] = soonerOptions(old, plan.target.start, today);
+    expect(first?.id).toBe('update');
+    expect(first?.savedWeeks).toBeNull();
+  });
+  it('promises nothing extra to someone who is on track in a good plan', () => {
+    const start = '2026-12-27';
+    const plan = createPlan({ profile: light(170), goal: goal('aggressive'), today: start, now: 0 });
+    for (const week of [9, 20, 40]) {
+      const now = plan.roadmap.weekly[week]!;
+      const options = soonerOptions(plan, now, addDays(start, week * 7));
+      expect(options.map((o) => o.id)).not.toContain('update');
+    }
   });
 });

@@ -2,7 +2,7 @@ import { analyzeBody, resolveGoal } from './body';
 import { initialChainLevels } from './chains';
 import { addDays, diffDays, startOfWeek, weekdayOf, weeksBetween } from './dates';
 import { buildProgram } from './program';
-import { buildRoadmap } from './roadmap';
+import { chooseRoadmap } from './roadmap';
 import type { Explanation, Goal, Habits, IsoDate, Phase, Plan, Profile, SessionTemplate, Weekday, WorkoutLog } from './types';
 import { round } from './units';
 
@@ -19,11 +19,12 @@ export interface CreatePlanArgs {
 
 /** Everything in one object: where you are, where you are going, how long it takes and what to do. */
 export function createPlan(args: CreatePlanArgs): Plan {
-  const { profile, goal, today, now } = args;
+  const { profile, today, now } = args;
   const seed = args.seed ?? 1;
   const analysis = analyzeBody(profile);
-  const target = resolveGoal(profile, goal);
-  const roadmap = buildRoadmap(profile, goal);
+  const target = resolveGoal(profile, args.goal);
+  const { roadmap, pace } = chooseRoadmap(profile, args.goal);
+  const goal: Goal = { ...args.goal, pace };
   const first = roadmap.phases[0];
   if (!first) throw new Error('Roadmap has no phases');
   const program = buildProgram(profile, goal, first.type, { seed, chainLevels: args.chainLevels ?? initialChainLevels(profile) });
