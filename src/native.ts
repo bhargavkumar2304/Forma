@@ -5,6 +5,7 @@
 import { App as NativeApp } from '@capacitor/app';
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
+import { LocalNotifications } from '@capacitor/local-notifications';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
@@ -29,6 +30,13 @@ export function initNative(): void {
       if (TAB_ROOTS.has(route)) quiet(NativeApp.minimizeApp());
       else if (TABS.has(route) || !canGoBack) window.location.hash = '#/today';
       else window.history.back();
+    }),
+  );
+  // Also delivered when the tap is what started the app.
+  quiet(
+    LocalNotifications.addListener('localNotificationActionPerformed', ({ notification }) => {
+      const route = (notification.extra as { route?: unknown } | undefined)?.route;
+      if (typeof route === 'string') window.location.hash = `#/${route}`;
     }),
   );
 }
@@ -111,4 +119,63 @@ export function nativeKeepAwake(): (() => void) | null {
   if (!isNative) return null;
   quiet(KeepAwake.keepAwake());
   return () => quiet(KeepAwake.allowSleep());
+}
+
+// ───────────────────────────────────────────────────────────── reminders
+
+export type NotifyPermission = 'granted' | 'ask' | 'denied';
+const CHANNEL = 'reminders';
+const TEST_ID = 1;
+
+const asPermission = (display: string): NotifyPermission => (display === 'granted' ? 'granted' : display === 'denied' ? 'denied' : 'ask');
+
+export async function notifyPermission(): Promise<NotifyPermission> {
+  if (!isNative) return 'denied';
+  return LocalNotifications.checkPermissions().then(({ display }) => asPermission(display), () => 'denied');
+}
+
+/** Shows the system question if it has not been answered yet. */
+export async function askNotifyPermission(): Promise<NotifyPermission> {
+  if (!isNative) return 'denied';
+  return LocalNotifications.requestPermissions().then(({ display }) => asPermission(display), () => 'denied');
+}
+
+export interface NativeReminder {
+  id: number;
+  title: string;
+  body: string;
+  route: string;
+  at: Date;
+}
+
+/** To the minute where the phone already allows it. Never sends people to the "Alarms and reminders" system page. */
+async function send(reminders: NativeReminder[]): Promise<void> {
+  if (reminders.length === 0) return;
+  if (platform === 'android') await LocalNotifications.createChannel({ id: CHANNEL, name: 'Reminders', description: 'Meals, workouts and weigh-ins', importance: 4 });
+  const exact = platform !== 'android' || (await LocalNotifications.checkExactNotificationSetting()).exact_alarm === 'granted';
+  await LocalNotifications.schedule({
+    notifications: reminders.map(({ id, title, body, route, at }) => ({ id, title, body, channelId: CHANNEL, extra: { route }, isExactNotification: exact, schedule: { at, allowWhileIdle: true } })),
+  });
+}
+
+let scheduling: Promise<void> = Promise.resolve();
+
+/** Makes the phone's waiting notifications exactly these. Runs one at a time, so a quick second change cannot be lost. */
+export function setNativeReminders(reminders: NativeReminder[]): Promise<void> {
+  if (!isNative) return Promise.resolve();
+  scheduling = scheduling
+    .then(async () => {
+      const { notifications } = await LocalNotifications.getPending();
+      const old = notifications.filter((n) => n.id !== TEST_ID).map(({ id }) => ({ id }));
+      if (old.length > 0) await LocalNotifications.cancel({ notifications: old });
+      if ((await notifyPermission()) === 'granted') await send(reminders);
+    })
+    .catch(() => undefined);
+  return scheduling;
+}
+
+/** One notification in a few seconds, to see that the phone lets them through. */
+export async function sendTestReminder(): Promise<boolean> {
+  if (!isNative) return false;
+  return send([{ id: TEST_ID, title: 'Reminders are working', body: 'This is how FORMA will remind you.', route: 'reminders', at: new Date(Date.now() + 5000) }]).then(() => true, () => false);
 }

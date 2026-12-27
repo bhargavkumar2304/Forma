@@ -4,9 +4,11 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { initNative, isNative } from './native';
+import { startReminders } from './state/reminders';
 import { keepFieldVisible } from './ui/keyboard';
 
 initNative();
+startReminders();
 keepFieldVisible();
 
 const root = document.getElementById('root');

@@ -2,7 +2,7 @@
   "name": "forma",
   "private": true,
   "version": "1.0.0",
-  "description": "FORMA \u2014 builds a personalised training, nutrition and timeline plan toward your goal physique. Installable, offline, private.",
+  "description": "FORMA — builds a personalised training, nutrition and timeline plan toward your goal physique. Installable, offline, private.",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -27,6 +27,7 @@
     "@capacitor/filesystem": "^8.1.7",
     "@capacitor/haptics": "^8.0.3",
     "@capacitor/ios": "^8.7.2",
+    "@capacitor/local-notifications": "^8.3.2",
     "@capacitor/share": "^8.0.4",
     "@capacitor/splash-screen": "^8.0.3",
     "@fontsource-variable/archivo": "^6.0.0",

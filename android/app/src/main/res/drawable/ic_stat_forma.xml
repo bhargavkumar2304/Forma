@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status bar icon for reminders: Android uses only its shape, so it is the plain letter from public/icons/icon.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="300"
+    android:viewportHeight="300">
+    <group android:translateX="-118" android:translateY="-106">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M164 132H372L348 188H224V228H324L300 284H224V380H164Z" />
+    </group>
+</vector>

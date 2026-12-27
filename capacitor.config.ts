@@ -23,6 +23,10 @@ const config: CapacitorConfig = {
       insetsHandling: 'css',
       initialViewportFitValueHint: 'cover',
     },
+    LocalNotifications: {
+      smallIcon: 'ic_stat_forma',
+      iconColor: '#5f8a00',
+    },
     SplashScreen: {
       // Hidden by the app as soon as saved data is loaded (see src/native.ts); the duration is only a ceiling.
       launchAutoHide: true,
