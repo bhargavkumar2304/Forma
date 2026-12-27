@@ -121,22 +121,23 @@ describe('roadmap invariants over a grid', () => {
     if (process.env.FORMA_PRINT) console.log('\n' + lines.join('\n'));
     expect(lines.length).toBeGreaterThan(0);
   });
-  it('always terminates with a coherent plan', () => {
+  // One case per sex and age, so that no single one runs into the time limit on a busy machine.
+  const groups = (['male', 'female'] as Sex[]).flatMap((sex) => [22, 40, 62].map((age) => ({ sex, age })));
+  it.each(groups)('always terminates with a coherent plan ($sex, $age)', ({ sex, age }) => {
     let n = 0;
-    for (const sex of ['male', 'female'] as Sex[])
-      for (const age of [22, 40, 62])
-        for (const weightKg of [52, 68, 85, 115])
-          for (const bodyFatPct of sex === 'male' ? [9, 15, 22, 30, 40] : [17, 23, 30, 38, 48])
-            for (const experience of ['beginner', 'intermediate', 'advanced'] as Experience[])
-              for (const pace of ['relaxed', 'steady', 'aggressive'] as Pace[])
-                for (const a of ARCHETYPES[sex]) {
-                  const p = makeProfile({ sex, age, weightKg, bodyFatPct, experience, heightCm: sex === 'male' ? 178 : 165 });
-                  const goal = goalFromArchetype(p, a.id as Exclude<typeof a.id, 'custom'>, pace);
-                  const r = buildRoadmap(p, goal);
-                  check(r, sex);
-                  n++;
-                }
-    expect(n).toBe(2 * 3 * 4 * 5 * 3 * 3 * 6);
+    for (const weightKg of [52, 68, 85, 115])
+      for (const bodyFatPct of sex === 'male' ? [9, 15, 22, 30, 40] : [17, 23, 30, 38, 48])
+        for (const experience of ['beginner', 'intermediate', 'advanced'] as Experience[])
+          for (const pace of ['relaxed', 'steady', 'aggressive'] as Pace[])
+            for (const a of ARCHETYPES[sex]) {
+              const p = makeProfile({ sex, age, weightKg, bodyFatPct, experience, heightCm: sex === 'male' ? 178 : 165 });
+              const goal = goalFromArchetype(p, a.id as Exclude<typeof a.id, 'custom'>, pace);
+              check(buildRoadmap(p, goal), sex);
+              n++;
+            }
+    expect(n).toBe(4 * 5 * 3 * 3 * 6);
+  });
+  it('gives the same plan for the same input', () => {
     const p = makeProfile();
     const g = goalFromArchetype(p, 'athletic');
     expect(buildRoadmap(p, g)).toEqual(buildRoadmap(p, g));
