@@ -85,8 +85,9 @@ function sanitize(raw: unknown): AppState | null {
   if (!Array.isArray(s.workouts) || !Array.isArray(s.body) || typeof s.days !== 'object' || s.days === null) return null;
   const base = engine.emptyState();
   if (s.plan) s.plan = { ...s.plan, roadmap: { ...s.plan.roadmap, phases: s.plan.roadmap.phases.map((p) => ({ ...p, title: plainTitle(p.title) })) } };
+  const reminders = { ...base.settings.reminders, ...s.settings?.reminders, times: { ...base.settings.reminders.times, ...s.settings?.reminders?.times } };
   // Unknown or missing fields fall back to defaults, so older saves keep loading.
-  return { ...base, ...s, schemaVersion: engine.SCHEMA_VERSION, game: { ...base.game, ...s.game }, savedMeals: Array.isArray(s.savedMeals) ? s.savedMeals : [], settings: { ...base.settings, ...s.settings } } as AppState;
+  return { ...base, ...s, schemaVersion: engine.SCHEMA_VERSION, game: { ...base.game, ...s.game }, savedMeals: Array.isArray(s.savedMeals) ? s.savedMeals : [], settings: { ...base.settings, ...s.settings, reminders } } as AppState;
 }
 
 /** Reads saved data (or a demo / fresh session when the URL asks for one). Call once at start-up. */

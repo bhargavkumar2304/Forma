@@ -801,6 +801,15 @@ export interface GameState {
 
 // ───────────────────────────────────────────────────────────── settings and root state
 
+export type ReminderKind = 'weighIn' | 'breakfast' | 'lunch' | 'snack' | 'dinner' | 'workout';
+
+export interface ReminderSettings {
+  /** Time is HH:MM on the phone's clock. */
+  times: Record<ReminderKind, { on: boolean; time: string }>;
+  /** Weigh-in every day instead of three days a week. */
+  weighInDaily: boolean;
+}
+
 export interface Settings {
   units: UnitSystem;
   sound: boolean;
@@ -815,6 +824,8 @@ export interface Settings {
   textSize: 'standard' | 'large';
   /** The getting-started card on Today was closed. */
   guideClosed: boolean;
+  /** Phone notifications, all off until switched on. */
+  reminders: ReminderSettings;
 }
 
 export interface AppState {

@@ -1,19 +1,65 @@
 import { describe, expect, it } from 'vitest';
+import { addFoods, emptyState, updateSettings } from './actions';
 import { ALLERGENS, DIET_INFO } from './allergens';
-import { addDays } from './dates';
+import { addDays, weekdayOf } from './dates';
 import { findFood, fitsRules } from './foods';
 import { eatNow } from './meals';
 import { deleteMeal, findSaved, itemTotals, lastEaten, saveMeal, scaleItems, toItems } from './mymeals';
+import { MAX_REMINDERS, REMINDER_DAYS, minutesOf, reminderKinds, upcomingReminders } from './reminders';
 import { createRng } from './rng';
 import { goalFromArchetype } from './body';
 import { simulate } from './simulate';
-import type { AppState, DietStyle, FoodEntry, FoodRules, MealSlot, Profile } from './types';
+import type { AppState, DietStyle, FoodEntry, FoodRules, MealSlot, Profile, ReminderKind } from './types';
 
 const PROFILE: Profile = { name: 'T', sex: 'male', age: 25, heightCm: 170, weightKg: 60, bodyFatPct: 15, bodyFatSource: 'visual', experience: 'beginner', activity: 'light', daysPerWeek: 3, weekdays: [0, 2, 4], sessionMinutes: 45, equipment: [], limitations: [], diet: 'omnivore', mealsPerDay: 4, baseline: {} };
 const START = '2026-11-02';
 const TODAY = '2026-11-23'; // a Monday
 const base = simulate({ profile: PROFILE, goal: goalFromArchetype(PROFILE, 'athletic'), start: START, days: 21, seed: 3 });
+const on = (state: AppState, kinds: ReminderKind[], daily = false): AppState => {
+  const times = { ...state.settings.reminders.times };
+  for (const k of kinds) times[k] = { ...times[k], on: true };
+  return updateSettings(state, { reminders: { times, weighInDaily: daily } });
+};
 const entry = (id: string, meal: MealSlot, foodId = 'poha'): FoodEntry => ({ id, time: 0, meal, name: foodId, kcal: 200, proteinG: 5, carbsG: 30, fatG: 6, foodId, grams: 150 });
+
+describe('reminders', () => {
+  it('are off until switched on, and need a plan', () => {
+    expect(upcomingReminders(base, TODAY, 0)).toEqual([]);
+    expect(upcomingReminders(on(emptyState(), ['lunch']), TODAY, 0)).toEqual([]);
+  });
+  it('come once a day, never in the past, in order', () => {
+    const state = { ...on(base, ['lunch', 'dinner']), days: {} };
+    const list = upcomingReminders(state, TODAY, minutesOf('14:00')!);
+    expect(list[0]).toMatchObject({ kind: 'dinner', date: TODAY });
+    expect(list).toHaveLength(REMINDER_DAYS * 2 - 1);
+    expect(new Set(list.map((r) => r.id)).size).toBe(list.length);
+    const when = list.map((r) => `${r.date} ${r.time}`);
+    expect(when).toEqual([...when].sort());
+  });
+  it('skip what is already done today, but not tomorrow', () => {
+    let state: AppState = { ...on(base, ['lunch', 'weighIn', 'workout'], true), days: {}, workouts: [], body: [] };
+    expect(upcomingReminders(state, TODAY, 0).filter((r) => r.date === TODAY).map((r) => r.kind)).toEqual(['weighIn', 'lunch', 'workout']);
+    state = addFoods(state, TODAY, [entry('a', 'lunch')], TODAY);
+    state = { ...state, body: [{ date: TODAY, weightKg: 60 }], workouts: base.workouts.slice(0, 1).map((w) => ({ ...w, date: TODAY })) };
+    const list = upcomingReminders(state, TODAY, 0);
+    expect(list.filter((r) => r.date === TODAY)).toEqual([]);
+    expect(list.some((r) => r.kind === 'lunch' && r.date === addDays(TODAY, 1))).toBe(true);
+  });
+  it('keep to training days and to three weigh-ins a week', () => {
+    const list = upcomingReminders(on(base, ['workout', 'weighIn']), TODAY, 0);
+    expect(new Set(list.filter((r) => r.kind === 'workout').map((r) => weekdayOf(r.date)))).toEqual(new Set(PROFILE.weekdays));
+    expect(new Set(list.filter((r) => r.kind === 'weighIn').map((r) => weekdayOf(r.date))).size).toBe(3);
+  });
+  it('stay under the phone limit and ignore a broken time', () => {
+    const all = on({ ...base, days: {} }, ['breakfast', 'lunch', 'snack', 'dinner', 'workout', 'weighIn'], true);
+    expect(upcomingReminders(all, TODAY, 0)).toHaveLength(MAX_REMINDERS);
+    all.settings.reminders.times.lunch.time = '25:99';
+    expect(upcomingReminders(all, TODAY, 0).some((r) => r.kind === 'lunch')).toBe(false);
+  });
+  it('have no snack for three meals a day', () => {
+    expect(reminderKinds({ ...base, plan: { ...base.plan!, profile: { ...PROFILE, mealsPerDay: 3 } } })).not.toContain('snack');
+  });
+});
 
 describe('my meals', () => {
   it('save, recognise, scale and delete', () => {

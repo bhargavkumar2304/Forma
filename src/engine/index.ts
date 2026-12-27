@@ -21,4 +21,5 @@ export * from './allergens';
 export * from './foods';
 export * from './meals';
 export * from './mymeals';
+export * from './reminders';
 export * from './science';
