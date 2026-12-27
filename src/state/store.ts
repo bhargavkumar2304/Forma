@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import * as engine from '@/engine';
-import type { Achievement, AppState, BodyLog, CheckIn, DayLog, FoodEntry, Goal, IsoDate, Profile, SetLog, Settings, WorkoutLog } from '@/engine';
+import type { Achievement, AppState, BodyLog, CheckIn, DayLog, FoodEntry, Goal, IsoDate, MealItem, Profile, SetLog, Settings, WorkoutLog } from '@/engine';
 import { clearValue, loadValue, saveValue } from './persist';
 
 const KEY = 'state';
@@ -86,7 +86,7 @@ function sanitize(raw: unknown): AppState | null {
   const base = engine.emptyState();
   if (s.plan) s.plan = { ...s.plan, roadmap: { ...s.plan.roadmap, phases: s.plan.roadmap.phases.map((p) => ({ ...p, title: plainTitle(p.title) })) } };
   // Unknown or missing fields fall back to defaults, so older saves keep loading.
-  return { ...base, ...s, schemaVersion: engine.SCHEMA_VERSION, game: { ...base.game, ...s.game }, settings: { ...base.settings, ...s.settings } } as AppState;
+  return { ...base, ...s, schemaVersion: engine.SCHEMA_VERSION, game: { ...base.game, ...s.game }, savedMeals: Array.isArray(s.savedMeals) ? s.savedMeals : [], settings: { ...base.settings, ...s.settings } } as AppState;
 }
 
 /** Reads saved data (or a demo / fresh session when the URL asks for one). Call once at start-up. */
@@ -206,6 +206,8 @@ export const actions = {
     apply(() => result.state);
     return result.checkIn;
   },
+  saveMeal: (name: string, items: MealItem[]): void => apply((s) => engine.saveMeal(s, { id: uid(), name, items })),
+  deleteMeal: (id: string): void => apply((s) => engine.deleteMeal(s, id)),
   updateFoodRules: (patch: Parameters<typeof engine.updateFoodRules>[1]): void => apply((s) => engine.updateFoodRules(s, patch)),
   updateSettings: (patch: Partial<Settings>): void => apply((s) => engine.updateSettings(s, patch)),
 };

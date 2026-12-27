@@ -589,6 +589,16 @@ export interface FoodEntry {
   grams?: number;
 }
 
+/** A food as logged, without the day and meal it was logged in. */
+export type MealItem = Omit<FoodEntry, 'id' | 'time' | 'meal'>;
+
+/** A meal the person eats often, to log again in one tap. */
+export interface SavedMeal {
+  id: string;
+  name: string;
+  items: MealItem[];
+}
+
 /** The daily targets in force on a given day, kept with the day so that later plan changes never re-score the past. */
 export interface DayTargets {
   kcal: number;
@@ -819,6 +829,7 @@ export interface AppState {
   body: BodyLog[];
   /** Food, water, steps and sleep by day. */
   days: Record<IsoDate, DayLog>;
+  savedMeals: SavedMeal[];
   activeWorkout: ActiveWorkout | null;
   /** Index into plan.program.rotation of the next session to do. */
   rotationIndex: number;
