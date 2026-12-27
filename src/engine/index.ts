@@ -17,6 +17,7 @@ export * from './sooner';
 export * from './gamify';
 export * from './actions';
 export * from './simulate';
+export * from './allergens';
 export * from './foods';
 export * from './meals';
 export * from './science';

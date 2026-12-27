@@ -9,9 +9,9 @@ const get = (id: string): Food => {
 };
 
 describe('FOODS', () => {
-  it('has 150-180 foods covering every group', () => {
-    expect(FOODS.length).toBeGreaterThanOrEqual(150);
-    expect(FOODS.length).toBeLessThanOrEqual(180);
+  it('has 200-260 foods covering every group', () => {
+    expect(FOODS.length).toBeGreaterThanOrEqual(200);
+    expect(FOODS.length).toBeLessThanOrEqual(260);
     const groups: FoodGroup[] = ['protein', 'carb', 'fat', 'vegetable', 'fruit', 'dairy', 'mixed', 'drink'];
     for (const g of groups) expect(FOODS.some((f) => f.group === g)).toBe(true);
   });

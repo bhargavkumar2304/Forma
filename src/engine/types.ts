@@ -26,7 +26,19 @@ export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'ver
 /** How hard the user wants to push the rate of change. */
 export type Pace = 'relaxed' | 'steady' | 'aggressive';
 
-export type DietStyle = 'omnivore' | 'pescatarian' | 'vegetarian' | 'vegan';
+/** `vegetarian` includes eggs and dairy; `eggFree` is vegetarian without eggs; `jain` also leaves out onion, garlic and root vegetables. */
+export type DietStyle = 'omnivore' | 'pescatarian' | 'vegetarian' | 'eggFree' | 'jain' | 'vegan';
+export type Cuisine = 'any' | 'indian';
+export type Allergen = 'milk' | 'egg' | 'peanut' | 'treeNut' | 'gluten' | 'soy' | 'legume' | 'fish' | 'shellfish' | 'sesame' | 'mustard' | 'coconut';
+
+/** Everything that decides whether a food may appear in the meal ideas. */
+export interface FoodRules {
+  diet: DietStyle;
+  cuisine: Cuisine;
+  allergies: Allergen[];
+  /** Ids of single foods to leave out. */
+  avoidFoods: string[];
+}
 
 /** 0 = Monday … 6 = Sunday. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -240,6 +252,11 @@ export interface Profile {
   diet: DietStyle;
   mealsPerDay: 3 | 4 | 5;
   baseline: Baseline;
+  /** Which dishes the meal ideas use. Missing in older saves: any. */
+  cuisine?: Cuisine;
+  /** Missing means never asked, which is not the same as none. */
+  allergies?: Allergen[];
+  avoidFoods?: string[];
   /** Set only when a running plan is rebuilt: the lean mass the original plan counted on being possible. */
   leanCeilingKg?: number;
 }
@@ -608,6 +625,8 @@ export interface Food {
   serving: { label: string; grams: number };
   /** Diet styles it fits. */
   diets: DietStyle[];
+  /** What it contains, or often contains when bought or cooked the usual way. */
+  allergens: Allergen[];
   /** Meals it suits. */
   meals: MealSlot[];
 }

@@ -5,7 +5,7 @@
 import { addFoods, completeOnboarding, emptyState, finishWorkout, logBody, runCheckIn, setDay, startWorkout, updateSet } from './actions';
 import { checkInDue } from './adapt';
 import { addDays, dayNumber, weekdayOf } from './dates';
-import { findFood } from './foods';
+import { findFood, foodRules } from './foods';
 import { buildMealPlan } from './meals';
 import { createRng, mixSeed } from './rng';
 import type { AppState, FoodEntry, Goal, IsoDate, Profile } from './types';
@@ -76,7 +76,7 @@ export function simulate(options: SimulateOptions): AppState {
     // Food: most days follow the plan closely, some days nothing is logged.
     const current = state.plan;
     if (current && rng.next() < 0.88) {
-      const meals = buildMealPlan(current.nutrition, profile.diet, profile.mealsPerDay, mixSeed(seed, date));
+      const meals = buildMealPlan(current.nutrition, foodRules(profile), profile.mealsPerDay, mixSeed(seed, date));
       const scale = 0.92 + rng.next() * 0.14;
       const entries: FoodEntry[] = [];
       meals.meals.forEach((meal, mi) => {

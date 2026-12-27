@@ -3,15 +3,18 @@
  * tables (USDA FoodData Central style). Carbohydrate includes fibre. Composite dishes and branded
  * styles (bars, pizza, curries) vary a lot between kitchens: treat them as typical estimates.
  */
-import type { DietStyle, Food, FoodGroup, MealSlot } from './types';
+import { allergensOf, isJain } from './allergens';
+import type { DietStyle, Food, FoodGroup, FoodRules, MealSlot, Profile } from './types';
 import { round } from './units';
 
-/** Which diets a food fits: plant → all; dairy (and eggs) → not vegan; fish; meat → omnivore only. */
-type Source = 'plant' | 'dairy' | 'fish' | 'meat';
+/** Which diets a food fits: plant → all; dairy → not vegan; egg → also not egg-free; fish; meat → omnivore only. Jain is narrowed further by `isJain`. */
+export type FoodSource = 'plant' | 'dairy' | 'egg' | 'fish' | 'meat';
+type Source = FoodSource;
 
 const DIETS: Record<Source, readonly DietStyle[]> = {
-  plant: ['omnivore', 'pescatarian', 'vegetarian', 'vegan'],
-  dairy: ['omnivore', 'pescatarian', 'vegetarian'],
+  plant: ['omnivore', 'pescatarian', 'vegetarian', 'eggFree', 'jain', 'vegan'],
+  dairy: ['omnivore', 'pescatarian', 'vegetarian', 'eggFree', 'jain'],
+  egg: ['omnivore', 'pescatarian', 'vegetarian'],
   fish: ['omnivore', 'pescatarian'],
   meat: ['omnivore'],
 };
@@ -33,8 +36,8 @@ const PROTEIN: Row[] = [
   ['pork-loin', 'Pork loin, roasted', 192, 28.6, 0, 7.8, 0, 'meat', 'LD', '1 portion (130 g)', 130],
   ['lamb-leg', 'Lamb leg, lean, roasted', 191, 28.3, 0, 7.7, 0, 'meat', 'LD', '1 portion (120 g)', 120],
   ['ham-lean', 'Ham, lean, sliced', 115, 18, 2, 4, 0, 'meat', 'BLS', '3 slices (75 g)', 75],
-  ['egg', 'Egg, whole, boiled', 143, 12.6, 0.7, 9.5, 0, 'dairy', 'BLDS', '1 large egg (50 g)', 50],
-  ['egg-whites', 'Egg whites, cooked', 52, 11, 0.7, 0.2, 0, 'dairy', 'BLDS', '3 whites (100 g)', 100],
+  ['egg', 'Egg, whole, boiled', 143, 12.6, 0.7, 9.5, 0, 'egg', 'BLDS', '1 large egg (50 g)', 50],
+  ['egg-whites', 'Egg whites, cooked', 52, 11, 0.7, 0.2, 0, 'egg', 'BLDS', '3 whites (100 g)', 100],
   ['salmon', 'Salmon fillet, cooked', 206, 22, 0, 12.4, 0, 'fish', 'BLD', '1 fillet (130 g)', 130],
   ['smoked-salmon', 'Smoked salmon', 117, 18.3, 0, 4.3, 0, 'fish', 'BLS', '3 slices (60 g)', 60],
   ['tuna-water', 'Tuna, canned in water, drained', 116, 25.5, 0, 0.8, 0, 'fish', 'LDS', '1 can (110 g)', 110],
@@ -58,6 +61,17 @@ const PROTEIN: Row[] = [
   ['casein', 'Casein protein powder', 370, 78, 9, 2, 0, 'dairy', 'BS', '1 scoop (30 g)', 30],
   ['plant-protein', 'Plant protein powder (pea and rice)', 390, 77, 8, 6, 3, 'plant', 'BS', '1 scoop (30 g)', 30],
   ['paneer', 'Paneer', 296, 19, 4.5, 22, 0, 'dairy', 'BLDS', '1 portion (100 g)', 100],
+  ['paneer-low-fat', 'Paneer, low fat', 190, 25, 6, 7, 0, 'dairy', 'BLDS', '1 portion (100 g)', 100],
+  ['hung-curd', 'Hung curd, low fat', 62, 9.5, 4.5, 0.5, 0, 'dairy', 'BLDS', '1 katori (150 g)', 150],
+  ['roasted-chana', 'Roasted chana', 369, 22, 58, 5.5, 16, 'plant', 'S', '1 handful (30 g)', 30],
+  ['sprouts', 'Sprouts (moong), steamed', 48, 3.8, 8, 0.3, 2, 'plant', 'BLDS', '1 katori (100 g)', 100],
+  ['moong-dal', 'Moong dal, plain cooked', 105, 7, 18.3, 0.4, 5, 'plant', 'LD', '1 katori (150 g)', 150],
+  ['sattu', 'Sattu (roasted gram flour)', 395, 22, 62, 6.5, 14, 'plant', 'BS', '3 tbsp (40 g)', 40],
+  ['besan', 'Besan (gram flour)', 387, 22.4, 57.8, 6.7, 10.8, 'plant', 'BLD', '1/2 katori (50 g)', 50],
+  ['egg-bhurji', 'Egg bhurji', 165, 11, 3, 12, 0.5, 'egg', 'BLD', '2-egg bhurji (130 g)', 130],
+  ['paneer-bhurji', 'Paneer bhurji', 210, 12, 6, 15.5, 1, 'dairy', 'BLD', '1 katori (150 g)', 150],
+  ['chicken-tikka', 'Chicken tikka', 150, 25, 3, 4.5, 0.5, 'meat', 'LDS', '6 pieces (150 g)', 150],
+  ['tandoori-chicken', 'Tandoori chicken', 165, 24, 3, 6.5, 0.5, 'meat', 'LD', '1 leg piece (150 g)', 150],
   ['cottage-cheese', 'Cottage cheese, low fat', 84, 11, 4.3, 2.3, 0, 'dairy', 'BLS', '1 cup (220 g)', 220],
   ['greek-yogurt-0', 'Greek yogurt, 0% fat', 59, 10.2, 3.6, 0.4, 0, 'dairy', 'BS', '1 pot (170 g)', 170],
   ['greek-yogurt-full', 'Greek yogurt, full fat', 97, 9, 4, 5, 0, 'dairy', 'BS', '1 pot (170 g)', 170],
@@ -77,6 +91,7 @@ const DAIRY: Row[] = [
   ['feta', 'Feta cheese', 264, 14.2, 4.1, 21.3, 0, 'dairy', 'BLDS', '1 portion (40 g)', 40],
   ['parmesan', 'Parmesan', 420, 38, 4, 29, 0, 'dairy', 'LD', '2 tbsp (10 g)', 10],
   ['curd', 'Curd (dahi), whole milk', 61, 3.5, 4.7, 3.3, 0, 'dairy', 'BLDS', '1 bowl (150 g)', 150],
+  ['raita', 'Raita', 56, 2.8, 5, 2.7, 0.5, 'dairy', 'LD', '1 katori (150 g)', 150],
   ['yogurt-low-fat', 'Yogurt, plain, low fat', 63, 5.3, 7, 1.6, 0, 'dairy', 'BS', '1 pot (150 g)', 150],
   ['cream-cheese-light', 'Cream cheese, light', 200, 8, 7, 15, 0, 'dairy', 'BS', '2 tbsp (30 g)', 30],
 ];
@@ -98,7 +113,7 @@ const CARB: Row[] = [
   ['sweet-potato', 'Sweet potato, baked', 90, 2, 20.7, 0.2, 3.3, 'plant', 'BLD', '1 medium (150 g)', 150],
   ['quinoa', 'Quinoa, cooked', 120, 4.4, 21.3, 1.9, 2.8, 'plant', 'BLD', '1 cup (185 g)', 185],
   ['couscous', 'Couscous, cooked', 112, 3.8, 23.2, 0.2, 1.4, 'plant', 'LD', '1 cup (160 g)', 160],
-  ['noodles-egg', 'Egg noodles, cooked', 138, 4.5, 25.2, 2.1, 1.2, 'dairy', 'LD', '1 bowl (160 g)', 160],
+  ['noodles-egg', 'Egg noodles, cooked', 138, 4.5, 25.2, 2.1, 1.2, 'egg', 'LD', '1 bowl (160 g)', 160],
   ['rice-noodles', 'Rice noodles, cooked', 108, 1.8, 24, 0.2, 1, 'plant', 'LD', '1 bowl (175 g)', 175],
   ['bran-flakes', 'Bran flakes', 356, 10, 80, 2, 18, 'plant', 'BS', '1 bowl (40 g)', 40],
   ['muesli', 'Muesli, no added sugar', 366, 10, 66, 6, 7.5, 'plant', 'BS', '1 bowl (50 g)', 50],
@@ -112,6 +127,24 @@ const CARB: Row[] = [
   ['upma', 'Upma', 150, 3.5, 22, 5.5, 2, 'plant', 'BS', '1 bowl (200 g)', 200],
   ['idli', 'Idli', 135, 4.5, 28, 0.4, 1.5, 'plant', 'BS', '1 idli (40 g)', 40],
   ['dosa', 'Dosa, plain', 184, 4.5, 30, 5, 1.5, 'plant', 'BLD', '1 dosa (80 g)', 80],
+  ['jowar-roti', 'Jowar roti (bhakri)', 240, 7, 50, 1.8, 6, 'plant', 'BLD', '1 roti (50 g)', 50],
+  ['bajra-roti', 'Bajra roti', 255, 7.5, 48, 4, 6, 'plant', 'BLD', '1 roti (50 g)', 50],
+  ['ragi-roti', 'Ragi roti', 235, 5.5, 50, 1.8, 7, 'plant', 'BLD', '1 roti (50 g)', 50],
+  ['missi-roti', 'Missi roti', 285, 11, 46, 6.5, 7, 'plant', 'BLD', '1 roti (50 g)', 50],
+  ['puri', 'Puri', 370, 6.5, 45, 18, 4, 'plant', 'BLD', '1 puri (25 g)', 25],
+  ['aloo-paratha', 'Aloo paratha', 275, 6, 38, 11, 4, 'dairy', 'BLD', '1 paratha (120 g)', 120],
+  ['paneer-paratha', 'Paneer paratha', 290, 10, 35, 12, 4, 'dairy', 'BLD', '1 paratha (120 g)', 120],
+  ['thepla', 'Methi thepla', 310, 8, 45, 11, 6, 'dairy', 'BLDS', '1 thepla (40 g)', 40],
+  ['besan-chilla', 'Besan chilla', 190, 9, 22, 7, 4, 'plant', 'BS', '1 chilla (60 g)', 60],
+  ['moong-chilla', 'Moong dal chilla', 165, 10, 22, 4, 4, 'plant', 'BS', '1 chilla (60 g)', 60],
+  ['masala-dosa', 'Masala dosa', 175, 4, 26, 6, 2, 'plant', 'BLD', '1 dosa (180 g)', 180],
+  ['uttapam', 'Uttapam, onion', 170, 4.5, 28, 4.3, 2, 'plant', 'BLD', '1 uttapam (120 g)', 120],
+  ['dhokla', 'Dhokla', 160, 7, 24, 4, 2.5, 'plant', 'BS', '3 pieces (100 g)', 100],
+  ['dalia', 'Dalia (broken wheat), cooked', 85, 3, 17.5, 0.4, 3, 'plant', 'BLD', '1 bowl (200 g)', 200],
+  ['jeera-rice', 'Jeera rice', 150, 3, 27, 3.3, 0.6, 'plant', 'LD', '1 plate (200 g)', 200],
+  ['makhana', 'Makhana (fox nuts), roasted', 380, 9.5, 73, 5.5, 8, 'plant', 'S', '1 bowl (25 g)', 25],
+  ['murmura', 'Murmura (puffed rice)', 380, 7.5, 87, 0.6, 2, 'plant', 'BS', '1 bowl (20 g)', 20],
+  ['jaggery', 'Jaggery (gur)', 383, 0.4, 95, 0.1, 0, 'plant', 'BS', '1 small piece (10 g)', 10],
   ['corn-tortilla', 'Corn tortillas', 218, 5.7, 44.6, 2.9, 6.3, 'plant', 'BLD', '1 tortilla (30 g)', 30],
 ];
 
@@ -119,6 +152,8 @@ const FAT: Row[] = [
   ['olive-oil', 'Olive oil', 884, 0, 0, 100, 0, 'plant', 'BLD', '1 tbsp (14 g)', 14],
   ['butter', 'Butter', 717, 0.9, 0.1, 81, 0, 'dairy', 'BLD', '1 pat (10 g)', 10],
   ['ghee', 'Ghee', 896, 0.3, 0, 99.5, 0, 'dairy', 'BLD', '1 tsp (5 g)', 5],
+  ['cooking-oil', 'Cooking oil (sunflower or similar)', 884, 0, 0, 100, 0, 'plant', 'BLD', '1 tsp (5 g)', 5],
+  ['mustard-oil', 'Mustard oil', 884, 0, 0, 100, 0, 'plant', 'LD', '1 tsp (5 g)', 5],
   ['peanut-butter', 'Peanut butter', 588, 25, 20, 50, 6, 'plant', 'BS', '1 tbsp (16 g)', 16],
   ['almond-butter', 'Almond butter', 614, 21, 18.8, 55.5, 10.3, 'plant', 'BS', '1 tbsp (16 g)', 16],
   ['almonds', 'Almonds', 579, 21.2, 21.6, 49.9, 12.5, 'plant', 'BS', '1 handful (30 g)', 30],
@@ -176,6 +211,8 @@ const FRUIT: Row[] = [
   ['watermelon', 'Watermelon', 30, 0.6, 7.6, 0.2, 0.4, 'plant', 'S', '2 cups (300 g)', 300],
   ['pear', 'Pear', 57, 0.4, 15.2, 0.1, 3.1, 'plant', 'S', '1 medium (170 g)', 170],
   ['papaya', 'Papaya', 43, 0.5, 10.8, 0.3, 1.7, 'plant', 'BS', '1 cup (145 g)', 145],
+  ['guava', 'Guava', 68, 2.6, 14.3, 1, 5.4, 'plant', 'BS', '1 medium (120 g)', 120],
+  ['pomegranate', 'Pomegranate', 83, 1.7, 18.7, 1.2, 4, 'plant', 'BS', '1/2 cup (90 g)', 90],
   ['dates', 'Dates, dried', 282, 2.5, 75, 0.4, 8, 'plant', 'BS', '3 dates (25 g)', 25],
   ['raisins', 'Raisins', 299, 3.1, 79, 0.5, 3.7, 'plant', 'BS', '1 small box (40 g)', 40],
 ];
@@ -192,14 +229,42 @@ const MIXED: Row[] = [
   ['protein-bar', 'Protein bar', 370, 33, 37, 11, 8, 'dairy', 'S', '1 bar (60 g)', 60],
   ['granola-bar', 'Granola bar', 450, 8, 65, 18, 5, 'plant', 'S', '1 bar (40 g)', 40],
   ['chicken-sandwich', 'Chicken sandwich', 210, 14, 23, 7, 2, 'meat', 'LS', '1 sandwich (200 g)', 200],
-  ['fried-rice', 'Vegetable egg fried rice', 165, 5, 25, 5, 1.2, 'dairy', 'LD', '1 plate (300 g)', 300],
+  ['fried-rice', 'Vegetable egg fried rice', 165, 5, 25, 5, 1.2, 'egg', 'LD', '1 plate (300 g)', 300],
   ['pasta-bolognese', 'Pasta bolognese', 150, 8, 17, 5.5, 1.6, 'meat', 'LD', '1 plate (400 g)', 400],
-  ['omelette', 'Omelette, plain', 170, 11, 0.8, 13, 0, 'dairy', 'BLD', '2-egg omelette (120 g)', 120],
+  ['omelette', 'Omelette, plain', 170, 11, 0.8, 13, 0, 'egg', 'BLD', '2-egg omelette (120 g)', 120],
   ['baked-beans', 'Baked beans in tomato sauce', 94, 5, 17, 0.5, 4, 'plant', 'BLD', '1/2 can (200 g)', 200],
   ['falafel', 'Falafel', 333, 13.3, 31.8, 17.8, 5, 'plant', 'LDS', '4 pieces (70 g)', 70],
   ['tofu-stir-fry', 'Tofu vegetable stir-fry', 100, 7, 6, 5.5, 2, 'plant', 'LD', '1 plate (350 g)', 350],
   ['rajma-chawal', 'Rajma chawal', 130, 4.5, 21, 3, 3, 'plant', 'LD', '1 plate (400 g)', 400],
   ['chana-masala', 'Chana masala', 140, 6, 18, 5, 5, 'plant', 'BLD', '1 bowl (200 g)', 200],
+  ['khichdi', 'Moong dal khichdi', 115, 4, 19, 2.3, 1.8, 'plant', 'LD', '1 bowl (250 g)', 250],
+  ['curd-rice', 'Curd rice', 110, 3, 17, 3.2, 0.5, 'dairy', 'LD', '1 bowl (250 g)', 250],
+  ['lemon-rice', 'Lemon rice', 160, 3, 27, 4.5, 1, 'plant', 'BLD', '1 plate (200 g)', 200],
+  ['veg-pulao', 'Vegetable pulao', 135, 3, 23, 3.5, 1.5, 'plant', 'LD', '1 plate (250 g)', 250],
+  ['veg-biryani', 'Vegetable biryani', 145, 3.5, 22, 4.8, 1.8, 'dairy', 'LD', '1 plate (300 g)', 300],
+  ['chicken-biryani', 'Chicken biryani', 165, 9, 18, 6.2, 0.8, 'meat', 'LD', '1 plate (350 g)', 350],
+  ['kadhi', 'Kadhi', 75, 3, 7, 4, 0.8, 'dairy', 'LD', '1 katori (200 g)', 200],
+  ['palak-paneer', 'Palak paneer', 150, 7.5, 5, 11, 2, 'dairy', 'LD', '1 katori (200 g)', 200],
+  ['matar-paneer', 'Matar paneer', 150, 7, 8, 10, 2.2, 'dairy', 'LD', '1 katori (200 g)', 200],
+  ['paneer-butter-masala', 'Paneer butter masala', 215, 8, 7, 17, 1.2, 'dairy', 'LD', '1 katori (200 g)', 200],
+  ['soya-chunk-curry', 'Soya chunk curry', 120, 11, 8, 5, 3, 'plant', 'LD', '1 katori (200 g)', 200],
+  ['aloo-gobi', 'Aloo gobi', 90, 2.2, 11, 4, 2.4, 'plant', 'LD', '1 katori (150 g)', 150],
+  ['bhindi-masala', 'Bhindi masala', 90, 2, 8, 5.5, 3, 'plant', 'LD', '1 katori (150 g)', 150],
+  ['mixed-veg-sabzi', 'Mixed vegetable sabzi', 80, 2.2, 8.5, 4, 2.8, 'plant', 'LD', '1 katori (150 g)', 150],
+  ['baingan-bharta', 'Baingan bharta', 80, 1.8, 8, 4.5, 3, 'plant', 'LD', '1 katori (150 g)', 150],
+  ['lauki-sabzi', 'Lauki sabzi (bottle gourd)', 55, 1, 6, 3, 1.5, 'plant', 'LD', '1 katori (150 g)', 150],
+  ['butter-chicken', 'Butter chicken', 165, 11, 6, 11, 1, 'meat', 'LD', '1 katori (200 g)', 200],
+  ['mutton-curry', 'Mutton curry', 160, 14, 4, 10, 0.8, 'meat', 'LD', '1 katori (200 g)', 200],
+  ['fish-curry', 'Fish curry', 120, 13, 4, 6, 0.8, 'fish', 'LD', '1 katori (200 g)', 200],
+  ['pav-bhaji', 'Pav bhaji', 150, 4, 22, 5, 2.5, 'dairy', 'LDS', '1 plate, 2 pav (350 g)', 350],
+  ['samosa', 'Samosa', 300, 5, 33, 16.5, 3, 'plant', 'S', '1 samosa (80 g)', 80],
+  ['medu-vada', 'Medu vada', 290, 9, 30, 15, 4, 'plant', 'BS', '1 vada (50 g)', 50],
+  ['vada-pav', 'Vada pav', 280, 7, 38, 11, 3, 'plant', 'S', '1 vada pav (150 g)', 150],
+  ['pani-puri', 'Pani puri (golgappa)', 180, 4, 28, 6, 2.5, 'plant', 'S', '6 pieces (150 g)', 150],
+  ['bhel-puri', 'Bhel puri', 190, 5, 30, 5.5, 3, 'plant', 'S', '1 plate (150 g)', 150],
+  ['peanut-chikki', 'Peanut chikki', 510, 14, 55, 27, 5, 'plant', 'S', '1 piece (25 g)', 25],
+  ['gulab-jamun', 'Gulab jamun', 325, 5, 50, 12, 0.5, 'dairy', 'S', '1 piece (50 g)', 50],
+  ['kheer', 'Rice kheer', 140, 3.5, 21, 4.5, 0.2, 'dairy', 'S', '1 katori (150 g)', 150],
   ['chicken-caesar-salad', 'Chicken caesar salad', 150, 12, 5, 9, 1.2, 'meat', 'LD', '1 bowl (300 g)', 300],
 ];
 
@@ -209,6 +274,10 @@ const DRINK: Row[] = [
   ['cola', 'Cola, regular', 42, 0, 10.6, 0, 0, 'plant', 'LDS', '1 can (330 ml)', 330],
   ['cola-zero', 'Cola, zero sugar', 0, 0, 0, 0, 0, 'plant', 'LDS', '1 can (330 ml)', 330],
   ['latte', 'Latte, whole milk', 55, 2.9, 4.4, 2.9, 0, 'dairy', 'BS', '1 medium (350 ml)', 350],
+  ['chai', 'Chai with milk and sugar', 45, 1.2, 7, 1.3, 0, 'dairy', 'BS', '1 cup (150 ml)', 150],
+  ['buttermilk', 'Buttermilk (chaas)', 20, 1.2, 1.8, 0.7, 0, 'dairy', 'LDS', '1 glass (250 ml)', 250],
+  ['lassi-sweet', 'Lassi, sweet', 78, 2.6, 12, 2.2, 0, 'dairy', 'LDS', '1 glass (250 ml)', 250],
+  ['lassi-salted', 'Lassi, salted', 42, 2.4, 3.6, 2, 0, 'dairy', 'LDS', '1 glass (250 ml)', 250],
   ['coffee-black', 'Black coffee', 1, 0.1, 0, 0, 0, 'plant', 'BS', '1 mug (250 ml)', 250],
 ];
 
@@ -235,7 +304,8 @@ function toFood(group: FoodGroup, row: Row): Food {
     fatG,
     fiberG,
     serving: { label, grams },
-    diets: [...DIETS[source]],
+    diets: DIETS[source].filter((d) => d !== 'jain' || isJain(id)),
+    allergens: allergensOf(id, source),
     meals: [...slots].map((c) => SLOT_CODES[c] as MealSlot),
   };
 }
@@ -248,7 +318,23 @@ export function findFood(id: string): Food | undefined {
   return BY_ID.get(id);
 }
 
-/** Every query word must appear in the name. Exact matches first, then prefix matches, then the rest. */
+/** The food part of a profile, with the defaults for saves made before these questions existed. */
+export const foodRules = (p: Pick<Profile, 'diet' | 'cuisine' | 'allergies' | 'avoidFoods'>): FoodRules => ({ diet: p.diet, cuisine: p.cuisine ?? 'any', allergies: p.allergies ?? [], avoidFoods: p.avoidFoods ?? [] });
+
+/** True when the diet allows it and it holds nothing the person must avoid. */
+export const fitsRules = (food: Food, rules: FoodRules): boolean => food.diets.includes(rules.diet) && !food.allergens.some((a) => rules.allergies.includes(a)) && !rules.avoidFoods.includes(food.id);
+
+/** Other names people type, mostly Hindi. */
+const ALIASES: Record<string, string> = {
+  curd: 'yogurt', 'hung-curd': 'chakka dahi yogurt', egg: 'anda', 'egg-whites': 'anda', omelette: 'anda', okra: 'bhindi lady finger', eggplant: 'baingan brinjal', spinach: 'palak', peas: 'matar',
+  cauliflower: 'gobi phool', cabbage: 'patta gobi', 'potato-boiled': 'aloo', 'sweet-potato': 'shakarkandi', onion: 'pyaz', tomato: 'tamatar', cucumber: 'kheera', carrot: 'gajar', 'bell-pepper': 'capsicum shimla mirch',
+  mushrooms: 'khumb', 'white-rice': 'chawal', 'basmati-rice': 'chawal', 'dal-rice': 'dal chawal', 'jeera-rice': 'chawal', 'chicken-curry-rice': 'chawal', 'kidney-beans': 'rajma', 'chickpeas-cooked': 'chole kabuli chana', 'chana-masala': 'chole',
+  'lentils-cooked': 'masoor dal', 'soy-chunks': 'soya nutri nuggets meal maker', 'soya-chunk-curry': 'soy nutri meal maker', peanuts: 'moongfali groundnut', almonds: 'badam', cashews: 'kaju', walnuts: 'akhrot', dates: 'khajur', raisins: 'kishmish',
+  'milk-whole': 'doodh', 'milk-semi': 'doodh toned', 'milk-skim': 'doodh', chai: 'tea', shrimp: 'jhinga', 'mutton-curry': 'gosht goat', khichdi: 'khichri', 'pani-puri': 'puchka gol gappa', 'medu-vada': 'wada', 'besan-chilla': 'cheela', 'moong-chilla': 'cheela',
+  makhana: 'lotus seeds phool', mango: 'aam', banana: 'kela', apple: 'seb', guava: 'amrud', pomegranate: 'anaar', papaya: 'papita', watermelon: 'tarbooj', orange: 'santra', grapes: 'angoor', dalia: 'daliya', roti: 'phulka', 'plant-protein': 'pea', oats: 'oatmeal',
+};
+
+/** Every query word must appear in the name or in another common name for it. Exact matches first, then prefix matches, then the rest. */
 export function searchFoods(query: string, diet?: DietStyle, limit = 20): Food[] {
   const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
   const pool = diet ? FOODS.filter((f) => f.diets.includes(diet)) : FOODS;
@@ -257,7 +343,7 @@ export function searchFoods(query: string, diet?: DietStyle, limit = 20): Food[]
   const rank = (name: string): number => (name === q ? 0 : name.startsWith(q) ? 1 : 2);
   return pool
     .map((food) => ({ food, name: food.name.toLowerCase() }))
-    .filter(({ name }) => words.every((w) => name.includes(w)))
+    .filter(({ name, food }) => words.every((w) => name.includes(w) || (ALIASES[food.id] ?? '').includes(w)))
     .sort((a, b) => rank(a.name) - rank(b.name))
     .slice(0, Math.max(0, limit))
     .map(({ food }) => food);
