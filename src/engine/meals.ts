@@ -678,3 +678,70 @@ export function swapMeal(plan: MealPlan, mealIndex: number, food: DietStyle | Fo
   const meals = plan.meals.map((current, i) => (i === mealIndex ? (chosen as PlannedMeal) : current));
   return { meals, totals: dayTotals(meals), targets: { ...plan.targets } };
 }
+
+// ───────────────────────────────────────────────────────────── right now
+
+/** Below this, the day's calories count as reached. */
+export const DAY_DONE_KCAL = 100;
+/** A meal smaller than this is put together like a snack, whatever the time. */
+const SMALL_MEAL_KCAL = 260;
+/** After skipped meals, one plate still stays within this multiple of its usual share. */
+const CATCH_UP = 1.5;
+
+const slotAt = (hour: number): MealSlot => (hour < 4 ? 'snack' : hour < 11 ? 'breakfast' : hour < 16 ? 'lunch' : hour < 19 ? 'snack' : 'dinner');
+const TIME_ORDER: Record<MealSlot, number> = { breakfast: 0, lunch: 1, snack: 2, dinner: 3 };
+
+export interface EatNow {
+  slot: MealSlot;
+  /** What is left of the day's targets, never below zero. */
+  left: Macros;
+  /** A sensible size for this meal; the rest is for the meals after it. */
+  aim: Macros;
+  /** The day's calories are reached, so there are no ideas. */
+  done: boolean;
+  /** Calories that no meal still to come will cover, because earlier ones were skipped. */
+  spareKcal: number;
+  ideas: PlannedMeal[];
+}
+
+/** What to eat at this hour: a few dishes sized to what is left of today. */
+export function eatNow(input: { targets: Macros; eaten: Macros; logged: readonly MealSlot[]; mealsPerDay: 3 | 4 | 5; hour: number; food: DietStyle | FoodRules; seed: number; count?: number }): EatNow {
+  const { targets, eaten, logged, hour, count = 3 } = input;
+  const rules = asRules(input.food);
+  const now = slotAt(hour);
+  const slot = logged.includes(now) ? 'snack' : now;
+  const left: Macros = {
+    kcal: Math.max(0, round(targets.kcal - eaten.kcal)),
+    proteinG: Math.max(0, round(targets.proteinG - eaten.proteinG)),
+    carbsG: Math.max(0, round(targets.carbsG - eaten.carbsG)),
+    fatG: Math.max(0, round(targets.fatG - eaten.fatG)),
+  };
+  const none: Macros = { kcal: 0, proteinG: 0, carbsG: 0, fatG: 0 };
+  if (left.kcal < DAY_DONE_KCAL) return { slot, left, aim: none, done: true, spareKcal: 0, ideas: [] };
+
+  const planned = mealSlots(input.mealsPerDay);
+  // After midnight the whole new day is still to come.
+  const position = hour < 4 ? -1 : TIME_ORDER[now];
+  const later = [...new Set(planned)].filter((s) => s !== slot && TIME_ORDER[s] > position && !logged.includes(s));
+  const share = (of: Record<MealSlot, number>): number => of[slot] / (of[slot] + later.reduce((n, s) => n + of[s], 0));
+  const usual = (targets.kcal * ENERGY_SHARE[slot]) / planned.reduce((n, s) => n + ENERGY_SHARE[s], 0);
+  const wanted = left.kcal * share(ENERGY_SHARE);
+  const kcal = Math.min(wanted, Math.max(usual * CATCH_UP, DAY_DONE_KCAL));
+  const proteinG = Math.min(left.proteinG * share(PROTEIN_SHARE), (kcal * 0.4) / 4);
+  // The rest is split the way the day still needs it, within what a normal dish can be.
+  const rest = kcal - proteinG * 4;
+  const energy = left.carbsG * 4 + left.fatG * 9;
+  const fatShare = clamp(energy > 0 ? (left.fatG * 9) / energy : 0.3, 0.2, 0.5);
+  const aim: Macros = { kcal: round(kcal), proteinG: round(proteinG), carbsG: round((rest * (1 - fatShare)) / 4), fatG: round((rest * fatShare) / 9) };
+
+  const like: MealSlot = kcal < SMALL_MEAL_KCAL ? 'snack' : slot;
+  const tried = candidates(like, poolsFor(rules), rules.cuisine, new Set(), createRng(mixSeed('now', input.seed, slot)))
+    .slice(0, 24)
+    .map((tpl) => portion(tpl, slot, aim, rules));
+  const best = [...tried].sort((x, y) => misfit(x.totals, aim) - misfit(y.totals, aim));
+  const ideas: PlannedMeal[] = [];
+  // Good fits in shuffled order with different main foods, then whatever comes closest.
+  for (const meal of tried) if (ideas.length < count && misfit(meal.totals, aim) < 1 && !ideas.some((i) => i.items[0]?.foodId === meal.items[0]?.foodId)) ideas.push(meal);
+  for (const meal of best) if (ideas.length < count && !ideas.includes(meal)) ideas.push(meal);
+  return { slot, left, aim, done: false, spareKcal: later.length === 0 ? round(Math.max(0, left.kcal - kcal)) : 0, ideas };
+}
