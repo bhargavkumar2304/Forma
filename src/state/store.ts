@@ -114,9 +114,9 @@ export function refreshToday(): void {
 // ───────────────────────────────────────────────────────────── demo and backup
 
 const DEMO_PROFILES: Record<string, () => { profile: Profile; archetype: 'lean' | 'muscular' | 'toned' | 'athletic' }> = {
-  '': () => ({ profile: { name: 'Alex', sex: 'male', age: 31, heightCm: 178, weightKg: 88, bodyFatPct: 26, bodyFatSource: 'visual', experience: 'beginner', activity: 'light', daysPerWeek: 4, weekdays: [0, 1, 3, 4], sessionMinutes: 50, equipment: ['dumbbells', 'bench', 'pullupBar'], limitations: [], diet: 'omnivore', mealsPerDay: 4, baseline: { pushups: 12, pullups: 1, squats: 30, plankSec: 50 } }, archetype: 'lean' }),
-  gym: () => ({ profile: { name: 'Sam', sex: 'male', age: 24, heightCm: 181, weightKg: 68, bodyFatPct: 12, bodyFatSource: 'navy', experience: 'intermediate', activity: 'moderate', daysPerWeek: 5, weekdays: [0, 1, 2, 4, 5], sessionMinutes: 60, equipment: ['barbell', 'rack', 'bench', 'dumbbells', 'pullupBar', 'dipStation', 'cable', 'machines'], limitations: [], diet: 'omnivore', mealsPerDay: 4, baseline: { pushups: 30, pullups: 8 } }, archetype: 'muscular' }),
-  home: () => ({ profile: { name: 'Maya', sex: 'female', age: 34, heightCm: 165, weightKg: 71, bodyFatPct: 33, bodyFatSource: 'visual', experience: 'beginner', activity: 'light', daysPerWeek: 3, weekdays: [0, 2, 4], sessionMinutes: 35, equipment: [], limitations: ['knee'], diet: 'vegetarian', mealsPerDay: 3, baseline: { pushups: 3, squats: 20, plankSec: 30 } }, archetype: 'toned' }),
+  '': () => ({ profile: { name: 'Alex', sex: 'male', age: 31, heightCm: 178, weightKg: 88, bodyFatPct: 26, bodyFatSource: 'visual', experience: 'beginner', activity: 'light', daysPerWeek: 4, weekdays: [0, 1, 3, 4], sessionMinutes: 50, equipment: ['dumbbells', 'bench', 'pullupBar'], limitations: [], diet: 'omnivore', mealsPerDay: 4, allergies: [], baseline: { pushups: 12, pullups: 1, squats: 30, plankSec: 50 } }, archetype: 'lean' }),
+  gym: () => ({ profile: { name: 'Sam', sex: 'male', age: 24, heightCm: 181, weightKg: 68, bodyFatPct: 12, bodyFatSource: 'navy', experience: 'intermediate', activity: 'moderate', daysPerWeek: 5, weekdays: [0, 1, 2, 4, 5], sessionMinutes: 60, equipment: ['barbell', 'rack', 'bench', 'dumbbells', 'pullupBar', 'dipStation', 'cable', 'machines'], limitations: [], diet: 'omnivore', mealsPerDay: 4, allergies: [], baseline: { pushups: 30, pullups: 8 } }, archetype: 'muscular' }),
+  home: () => ({ profile: { name: 'Maya', sex: 'female', age: 34, heightCm: 165, weightKg: 71, bodyFatPct: 33, bodyFatSource: 'visual', experience: 'beginner', activity: 'light', daysPerWeek: 3, weekdays: [0, 2, 4], sessionMinutes: 35, equipment: [], limitations: ['knee'], diet: 'vegetarian', mealsPerDay: 3, allergies: [], baseline: { pushups: 3, squats: 20, plankSec: 30 } }, archetype: 'toned' }),
 };
 
 /** Nine weeks of believable history ending yesterday, so every screen has something to show. */
@@ -206,6 +206,7 @@ export const actions = {
     apply(() => result.state);
     return result.checkIn;
   },
+  updateFoodRules: (patch: Parameters<typeof engine.updateFoodRules>[1]): void => apply((s) => engine.updateFoodRules(s, patch)),
   updateSettings: (patch: Partial<Settings>): void => apply((s) => engine.updateSettings(s, patch)),
 };
 

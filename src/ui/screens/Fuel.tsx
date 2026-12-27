@@ -1,10 +1,11 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Info, PenLine, Plus, RefreshCw, Shuffle, X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Info, PenLine, Plus, RefreshCw, Shuffle, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import * as engine from '@/engine';
 import type { AppState, DayLog, Food, FoodEntry, IsoDate, MealPlan, MealSlot, Plan } from '@/engine';
 import { useData, useToday, useUnits } from '@/state/selectors';
 import { actions, toast } from '@/state/store';
-import { Bar, Button, Dim, Empty, Field, IconButton, Note, NumberInput, Panel, Ring, Screen, Segmented, Sheet, Stepper, TextInput, cx, kit } from '../kit/kit';
+import { Bar, Button, Dim, Empty, Field, IconButton, LinkButton, Note, NumberInput, Panel, Ring, Screen, Segmented, Sheet, Stepper, TextInput, cx, kit } from '../kit/kit';
+import { foodWarning } from './Diet';
 import s from './Fuel.module.css';
 
 type Tab = 'log' | 'plan';
@@ -17,6 +18,8 @@ interface Shuffles {
 
 const SLOT_NAME: Record<MealSlot, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' };
 const STARTERS = ['chicken-breast', 'egg', 'greek-yogurt-0', 'tofu-firm', 'lentils-cooked', 'white-rice', 'oats', 'bread-wholemeal', 'potato-boiled', 'banana', 'apple', 'broccoli', 'milk-semi', 'soy-milk', 'whey', 'plant-protein', 'olive-oil', 'almonds'];
+
+const INDIAN_STARTERS = ['roti', 'white-rice', 'dal', 'curd', 'paneer', 'egg', 'chicken-curry-rice', 'dal-rice', 'rajma-chawal', 'chana-masala', 'idli', 'dosa', 'poha', 'paratha', 'khichdi', 'mixed-veg-sabzi', 'chai', 'buttermilk', 'banana', 'peanuts', 'ghee'];
 
 const num = (n: number): string => Math.round(n).toLocaleString('en-US');
 const macroLine = (m: { proteinG: number; carbsG: number; fatG: number }): string => `Protein ${Math.round(m.proteinG)} · Carbs ${Math.round(m.carbsG)} · Fat ${Math.round(m.fatG)} g`;
@@ -46,7 +49,18 @@ export function Fuel() {
   };
 
   return (
-    <Screen testId="screen-fuel" eyebrow="Eat for your goal" title="Food">
+    <Screen testId="screen-fuel" eyebrow="Eat for your goal" title="Food" right={<LinkButton to="diet" size="sm" icon={SlidersHorizontal}>Diet</LinkButton>}>
+      {plan.profile.allergies === undefined && (
+        <Panel tone="volt" testId="allergy-prompt">
+          <div className={kit.stack}>
+            <h2 className="t-h3">Do you have any food allergies?</h2>
+            <p className="t-small">Tell FORMA what you cannot eat, and choose Indian meal ideas if you like. It takes a few taps and keeps your plan.</p>
+            <LinkButton to="diet" variant="primary" block>
+              Set diet and allergies
+            </LinkButton>
+          </div>
+        </Panel>
+      )}
       <div className={s.days}>
         <IconButton icon={ChevronLeft} label="Previous day" lined onClick={() => go(-1)} data-testid="day-prev" />
         <div className={s.dayName} aria-live="polite">
@@ -217,12 +231,13 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
   const [custom, setCustom] = useState<Custom | null>(null);
   const [grams, setGrams] = useState(100);
   const [meal, setMeal] = useState<MealSlot>(initialMeal);
-  const { diet } = plan.profile;
+  const rules = engine.foodRules(plan.profile);
+  const { diet } = rules;
 
   const planned = slotsFor(plan);
   const options = (planned.includes(initialMeal) ? planned : [...planned, initialMeal]).map((slot) => ({ value: slot, label: SLOT_NAME[slot] }));
   const recent = useMemo(() => recentFoods(data, today), [data, today]);
-  const starters = STARTERS.flatMap((id) => engine.findFood(id) ?? []).filter((f) => f.diets.includes(diet) && !recent.includes(f));
+  const starters = (rules.cuisine === 'indian' ? INDIAN_STARTERS : STARTERS).flatMap((id) => engine.findFood(id) ?? []).filter((f) => engine.fitsRules(f, rules) && !recent.includes(f));
   const results = query.trim() ? engine.searchFoods(query, diet, 25) : [];
 
   const save = (entry: Omit<FoodEntry, 'id' | 'time' | 'meal'>): void => {
@@ -245,6 +260,11 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
         <span className={s.sub}>
           {f.serving.label} · {Math.round(engine.macrosForGrams(f, f.serving.grams).proteinG)} g protein
         </span>
+        {foodWarning(f, rules) && (
+          <span className={s.warn}>
+            <TriangleAlert size={13} aria-hidden /> {foodWarning(f, rules)}
+          </span>
+        )}
       </span>
       <span className={s.kcal}>{num(engine.macrosForGrams(f, f.serving.grams).kcal)} kcal</span>
     </button>
@@ -262,6 +282,11 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
       {food && live ? (
         <>
           {back}
+          {foodWarning(food, rules) && (
+            <Note tone="danger" icon={TriangleAlert}>
+              {foodWarning(food, rules)}. Check the label or ask before you eat it.
+            </Note>
+          )}
           <Stepper label="grams" value={grams} onChange={setGrams} step={10} min={1} max={2000} unit="g" testId="food-grams" />
           <div className={kit.grid3}>
             {(
@@ -365,15 +390,21 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
 // ───────────────────────────────────────────────────────────── meal plan
 
 function MealPlanView({ plan, date, isToday, shuffles, setShuffles }: { plan: Plan; date: IsoDate; isToday: boolean; shuffles: Shuffles; setShuffles: (next: Shuffles) => void }) {
-  const { diet, mealsPerDay } = plan.profile;
+  const { mealsPerDay } = plan.profile;
+  const rules = useMemo(() => engine.foodRules(plan.profile), [plan.profile]);
+  const rulesKey = JSON.stringify(rules);
   const seed = engine.mixSeed(date, shuffles.count);
-  const generated = useMemo(() => engine.buildMealPlan(plan.nutrition, diet, mealsPerDay, seed), [plan.nutrition, diet, mealsPerDay, seed]);
-  const key = `${seed}|${diet}|${mealsPerDay}|${plan.nutrition.kcal}|${plan.nutrition.proteinG}`;
+  const generated = useMemo(() => engine.buildMealPlan(plan.nutrition, rules, mealsPerDay, seed), [plan.nutrition, rules, mealsPerDay, seed]);
+  const key = `${seed}|${rulesKey}|${mealsPerDay}|${plan.nutrition.kcal}|${plan.nutrition.proteinG}`;
   const menu = shuffles.swapped?.key === key ? shuffles.swapped.plan : generated;
+
+  const short = menu.totals.proteinG < menu.targets.proteinG * 0.88 || menu.totals.kcal < menu.targets.kcal * 0.9;
 
   const swap = (index: number): void => {
     const swaps = shuffles.swaps + 1;
-    setShuffles({ ...shuffles, swaps, swapped: { key, plan: engine.swapMeal(menu, index, diet, engine.mixSeed(seed, index, swaps)) } });
+    const next = engine.swapMeal(menu, index, rules, engine.mixSeed(seed, index, swaps));
+    if (next === menu) toast('No other dish fits your food choices');
+    setShuffles({ ...shuffles, swaps, swapped: { key, plan: next } });
   };
   const eaten = useData().days[date]?.foods ?? [];
   /** Already in the log: every item of the meal, same portion, same slot. Stops a second tap from doubling it. */
@@ -399,6 +430,14 @@ function MealPlanView({ plan, date, isToday, shuffles, setShuffles }: { plan: Pl
           </div>
           <Dim label="Calories" value={`${num(menu.totals.kcal)} / ${num(menu.targets.kcal)} kcal`} />
           <Dim label="Protein" value={`${num(menu.totals.proteinG)} / ${num(menu.targets.proteinG)} g`} />
+          <Dim label="Meals" value={`${rules.cuisine === 'indian' ? 'Indian' : 'Mixed'} · ${engine.DIET_INFO[rules.diet].label}`} />
+          {rules.allergies.length > 0 && (
+            <Note tone="warn" icon={TriangleAlert}>
+              Left out: {rules.allergies.map((a) => engine.allergenLabel(a).toLowerCase()).join(', ')}. Check labels on packets, masalas and sauces too.
+            </Note>
+          )}
+          {rules.diet === 'jain' && <p className="t-small">Cook dal, sabzi and poha without onion, garlic or potato.</p>}
+          {short && <Note>With so much left out, this day falls short of your target. Try “New plan”, or ask a dietitian for safe protein sources.</Note>}
           <p className="t-small">Portions are estimates from typical food values. Use them as a guide, not a prescription.</p>
         </div>
       </Panel>
@@ -413,12 +452,17 @@ function MealPlanView({ plan, date, isToday, shuffles, setShuffles }: { plan: Pl
               {meal.items.map((i) => (
                 <li key={i.foodId} className={s.item}>
                   <span className={s.itemName}>{engine.findFood(i.foodId)?.name ?? i.foodId}</span>
-                  <span className={s.mono}>{num(i.grams)} g</span>
+                  <span className={s.mono}>
+                    {engine.piecesIn(i.foodId, i.grams) !== null && `${engine.piecesIn(i.foodId, i.grams)} × `}
+                    {num(engine.piecesIn(i.foodId, i.grams) !== null ? i.grams / engine.piecesIn(i.foodId, i.grams)! : i.grams)} g
+                  </span>
                   <span className={cx(s.mono, s.itemKcal)}>{num(i.kcal)} kcal</span>
                 </li>
               ))}
             </ul>
-            <Dim label={macroLine(meal.totals)} value={`${num(meal.totals.kcal)} kcal`} />
+            <p className="t-small">
+              <strong className={kit.hi}>{num(meal.totals.kcal)} kcal</strong> · {macroLine(meal.totals)}
+            </p>
             <div className={s.mealActions}>
               <Button variant="quiet" icon={Shuffle} onClick={() => swap(index)} aria-label={`Swap ${meal.title} for another dish`} data-testid={`swap-meal-${index}`}>
                 Swap

@@ -12,6 +12,7 @@ import { Me } from '@/ui/screens/Me';
 import { Onboarding } from '@/ui/screens/Onboarding';
 import { Plan } from '@/ui/screens/Plan';
 import { Progress } from '@/ui/screens/Progress';
+import { Diet } from '@/ui/screens/Diet';
 import { Science } from '@/ui/screens/Science';
 import { Today } from '@/ui/screens/Today';
 import { Workout } from '@/ui/screens/Workout';
@@ -80,6 +81,9 @@ export function App() {
       break;
     case 'workout':
       screen = <Workout />;
+      break;
+    case 'diet':
+      screen = <Diet />;
       break;
     case 'library':
       screen = <Library />;

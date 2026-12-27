@@ -1,11 +1,12 @@
 import { ArrowLeft, ArrowRight, Check, ShieldAlert, TriangleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import * as engine from '@/engine';
-import type { ActivityLevel, ArchetypeId, DietStyle, EquipmentId, Experience, FocusArea, Goal, Limitation, Pace, Plan, Profile, Sex, UnitSystem, Weekday } from '@/engine';
+import type { ActivityLevel, Allergen, ArchetypeId, Cuisine, DietStyle, EquipmentId, Experience, FocusArea, Goal, Limitation, Pace, Plan, Profile, Sex, UnitSystem, Weekday } from '@/engine';
 import { useData, useToday } from '@/state/selectors';
 import { actions, loadDemo } from '@/state/store';
 import { BodyFigure } from '../figure/BodyFigure';
 import { Button, Chip, Choice, Dim, Field, IconButton, Note, NumberInput, Panel, Segmented, Stat, Stepper, Tag, TextInput, cx, kit } from '../kit/kit';
+import { FoodQuestions } from './Diet';
 import { ThemeButton } from './look';
 import { useBackHandler } from '../back';
 import { back, href, navigate } from '../router';
@@ -42,6 +43,9 @@ interface Draft {
   focus: FocusArea[] | null;
   pace: Pace;
   diet: DietStyle;
+  cuisine: Cuisine;
+  allergies: Allergen[] | undefined;
+  avoidFoods: string[];
   mealsPerDay: 3 | 4 | 5;
   flagged: boolean;
   agreed: boolean;
@@ -61,9 +65,9 @@ function initialDraft(data: engine.AppState, today: engine.IsoDate): Draft {
   if (p && g && data.plan) {
     const body = engine.estimateBody(data.plan, data.body, today);
     const archetype = g.archetype === 'custom' ? 'athletic' : g.archetype;
-    return { name: p.name, sex: p.sex, age: p.age, units: data.settings.units, heightCm: p.heightCm, weightKg: engine.round(body.weightKg, 1), bfMethod: 'measured', bodyFatPct: engine.round(body.bodyFatPct, 0), neckCm: null, waistCm: null, hipsCm: null, experience: p.experience, pushups: p.baseline.pushups ?? null, pullups: p.baseline.pullups ?? null, squats: p.baseline.squats ?? null, plankSec: p.baseline.plankSec ?? null, daysPerWeek: p.daysPerWeek, weekdays: p.weekdays, sessionMinutes: p.sessionMinutes, activity: p.activity, equipment: p.equipment, limitations: p.limitations, archetype, custom: g.archetype === 'custom', targetBodyFatPct: g.targetBodyFatPct, targetLeanGainKg: g.targetLeanGainKg, focus: g.focus, pace: g.pace, diet: p.diet, mealsPerDay: p.mealsPerDay, flagged: false, agreed: true };
+    return { name: p.name, sex: p.sex, age: p.age, units: data.settings.units, heightCm: p.heightCm, weightKg: engine.round(body.weightKg, 1), bfMethod: 'measured', bodyFatPct: engine.round(body.bodyFatPct, 0), neckCm: null, waistCm: null, hipsCm: null, experience: p.experience, pushups: p.baseline.pushups ?? null, pullups: p.baseline.pullups ?? null, squats: p.baseline.squats ?? null, plankSec: p.baseline.plankSec ?? null, daysPerWeek: p.daysPerWeek, weekdays: p.weekdays, sessionMinutes: p.sessionMinutes, activity: p.activity, equipment: p.equipment, limitations: p.limitations, archetype, custom: g.archetype === 'custom', targetBodyFatPct: g.targetBodyFatPct, targetLeanGainKg: g.targetLeanGainKg, focus: g.focus, pace: g.pace, ...engine.foodRules(p), allergies: p.allergies, mealsPerDay: p.mealsPerDay, flagged: false, agreed: true };
   }
-  return { name: '', sex: 'male', age: null, units: 'metric', heightCm: null, weightKg: null, bfMethod: 'visual', bodyFatPct: null, neckCm: null, waistCm: null, hipsCm: null, experience: 'beginner', pushups: null, pullups: null, squats: null, plankSec: null, daysPerWeek: 3, weekdays: [0, 2, 4], sessionMinutes: 45, activity: 'light', equipment: [], limitations: [], archetype: 'lean', custom: false, targetBodyFatPct: 12, targetLeanGainKg: 2, focus: null, pace: 'steady', diet: 'omnivore', mealsPerDay: 3, flagged: false, agreed: false };
+  return { name: '', sex: 'male', age: null, units: 'metric', heightCm: null, weightKg: null, bfMethod: 'visual', bodyFatPct: null, neckCm: null, waistCm: null, hipsCm: null, experience: 'beginner', pushups: null, pullups: null, squats: null, plankSec: null, daysPerWeek: 3, weekdays: [0, 2, 4], sessionMinutes: 45, activity: 'light', equipment: [], limitations: [], archetype: 'lean', custom: false, targetBodyFatPct: 12, targetLeanGainKg: 2, focus: null, pace: 'steady', diet: 'omnivore', cuisine: 'any', allergies: undefined, avoidFoods: [], mealsPerDay: 3, flagged: false, agreed: false };
 }
 
 function toProfile(d: Draft): Profile | null {
@@ -73,7 +77,7 @@ function toProfile(d: Draft): Profile | null {
   if (d.pullups !== null) baseline.pullups = d.pullups;
   if (d.squats !== null) baseline.squats = d.squats;
   if (d.plankSec !== null) baseline.plankSec = d.plankSec;
-  return { name: d.name.trim(), sex: d.sex, age: d.age, heightCm: d.heightCm, weightKg: d.weightKg, bodyFatPct: d.bodyFatPct, bodyFatSource: d.bfMethod, experience: d.experience, activity: d.activity, daysPerWeek: d.daysPerWeek, weekdays: [...d.weekdays].sort((a, b) => a - b), sessionMinutes: d.sessionMinutes, equipment: d.equipment, limitations: d.limitations, diet: d.diet, mealsPerDay: d.mealsPerDay, baseline };
+  return { name: d.name.trim(), sex: d.sex, age: d.age, heightCm: d.heightCm, weightKg: d.weightKg, bodyFatPct: d.bodyFatPct, bodyFatSource: d.bfMethod, experience: d.experience, activity: d.activity, daysPerWeek: d.daysPerWeek, weekdays: [...d.weekdays].sort((a, b) => a - b), sessionMinutes: d.sessionMinutes, equipment: d.equipment, limitations: d.limitations, diet: d.diet, cuisine: d.cuisine, avoidFoods: d.avoidFoods, ...(d.allergies ? { allergies: d.allergies } : {}), mealsPerDay: d.mealsPerDay, baseline };
 }
 
 function toGoal(d: Draft, profile: Profile): Goal {
@@ -126,7 +130,7 @@ export function Onboarding({ edit }: { edit?: boolean }) {
     schedule: d.weekdays.length === d.daysPerWeek,
     equipment: true,
     goal: plan !== null,
-    food: true,
+    food: d.allergies !== undefined,
     safety: d.agreed,
     reveal: plan !== null,
   };
@@ -572,20 +576,16 @@ function GoalStep({ d, set, profile, plan }: StepProps & { profile: Profile; pla
 }
 
 function Food({ d, set }: StepProps) {
-  const diets: Array<[DietStyle, string, string]> = [['omnivore', 'Everything', 'Meat, fish, dairy, eggs and plants'], ['pescatarian', 'Pescatarian', 'Fish, dairy, eggs and plants'], ['vegetarian', 'Vegetarian', 'Dairy, eggs and plants'], ['vegan', 'Vegan', 'Plants only']];
   return (
     <>
       <Heading eyebrow="Step 7 · Food" title="How do you eat?">
         Used for the meal ideas. Your calorie and protein targets work with any way of eating.
       </Heading>
-      <div className={kit.stack} role="radiogroup" aria-label="Diet">
-        {diets.map(([value, title, detail]) => (
-          <Choice key={value} active={d.diet === value} onClick={() => set({ diet: value })} title={title} detail={detail} />
-        ))}
-      </div>
+      <FoodQuestions value={d} onChange={set} />
       <Field label="Meals per day">
         <Segmented label="Meals per day" value={d.mealsPerDay} onChange={(mealsPerDay) => set({ mealsPerDay })} options={[{ value: 3, label: '3 meals' }, { value: 4, label: '3 + snack' }, { value: 5, label: '3 + 2 snacks' }]} />
       </Field>
+      {d.allergies === undefined && <p className="t-small">Answer the allergy question to continue. Tap “No allergies” if you have none.</p>}
     </>
   );
 }

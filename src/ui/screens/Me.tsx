@@ -89,6 +89,21 @@ export function Me() {
         </div>
       </Panel>
 
+      <SectionTitle>Food</SectionTitle>
+      <Panel>
+        <a className={kit.listRow} href={href('diet')} data-testid="open-diet">
+          <span className={kit.grow}>
+            <span className={kit.hi} style={{ display: 'block' }}>
+              Diet and allergies
+            </span>
+            <span className="t-small">
+              {engine.DIET_INFO[profile.diet].label} · {profile.allergies === undefined ? 'allergies not set' : profile.allergies.length === 0 ? 'no allergies' : `no ${profile.allergies.map((a) => engine.allergenLabel(a).toLowerCase()).join(', ')}`}
+            </span>
+          </span>
+          <ChevronRight size={16} aria-hidden />
+        </a>
+      </Panel>
+
       <SectionTitle>Settings</SectionTitle>
       <Panel>
         <div className={s.units} data-testid="theme-picker">

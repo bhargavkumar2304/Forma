@@ -103,6 +103,11 @@ describe('meal plans under food rules', () => {
     expect(out.bad).toEqual([]);
   }, 60_000);
 
+  it('a dish keeps the food it is named after, in Hindi too', () => {
+    const rules: FoodRules = { diet: 'vegetarian', cuisine: 'indian', allergies: ['legume'], avoidFoods: ['spinach', 'okra'] };
+    for (let seed = 1; seed <= 40; seed++) for (const m of buildMealPlan(TARGETS[1]!, rules, 5, seed).meals) expect(m.title).not.toMatch(/matar|palak|saag|bhindi/i);
+  });
+
   it('does not crash when nothing is allowed', () => {
     const plan = buildMealPlan(TARGETS[0]!, { diet: 'vegan', cuisine: 'any', allergies: [], avoidFoods: FOODS.map((f) => f.id) }, 3, 1);
     expect(plan.meals).toEqual([]);

@@ -2,13 +2,20 @@
  * Example-day meal plan builder. Each dish is a template of real foods; portions are fitted to the
  * meal's share of the day with a small bounded least-squares solve, then rounded to kitchen amounts.
  */
-import { findFood, fitsRules } from './foods';
+import { findFood, fitsRules, knownNames } from './foods';
 import { createRng, mixSeed } from './rng';
 import type { Rng } from './rng';
 import type { DietStyle, Food, FoodRules, Macros, MealPlan, MealSlot, PlannedFood, PlannedMeal } from './types';
 import { clamp, round, roundTo } from './units';
 
 // ───────────────────────────────────────────────────────────── portions
+
+/** How many whole pieces a planned amount is ("3 × "), for foods served by the piece. */
+export function piecesIn(foodId: string, grams: number): number | null {
+  const unit = UNIT_GRAMS[foodId];
+  const n = unit ? grams / unit : 0;
+  return Number.isInteger(n) && n > 0 ? n : null;
+}
 
 /** Largest amount of one food in one meal, grams (ml), by kind of food. */
 export const PORTION_CAPS = {
@@ -307,7 +314,12 @@ const QUIET_SWAPS: ReadonlyArray<{ ids: string[]; named: RegExp | null }> = [
   { ids: ['milk-semi', 'soy-milk', 'oat-milk', 'almond-milk'], named: /milk/i },
   { ids: ['plant-protein', 'whey'], named: /whey/i },
 ];
-const mentions = (title: string, food: Food): boolean => title.toLowerCase().includes((food.name.toLowerCase().split(/[ ,(]/)[0] ?? '').replace(/s$/, ''));
+/** Whether a dish is named after this food, in English or Hindi: matar paneer needs its peas. */
+const mentions = (title: string, food: Food): boolean => {
+  const words = knownNames(food).replace(/\b(cooked|raw|green|baked|boiled|frozen|mixed)\b/g, '').split(/[^a-z]+/).filter((w) => w.length > 2);
+  const inTitle = title.toLowerCase();
+  return words.some((w) => inTitle.includes(w.replace(/s$/, '')));
+};
 
 /** The dish made safe for these rules, or null when what makes it that dish is not allowed. */
 function adapt(t: MealTemplate, rules: FoodRules): MealTemplate | null {

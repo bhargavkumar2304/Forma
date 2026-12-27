@@ -334,6 +334,9 @@ const ALIASES: Record<string, string> = {
   makhana: 'lotus seeds phool', mango: 'aam', banana: 'kela', apple: 'seb', guava: 'amrud', pomegranate: 'anaar', papaya: 'papita', watermelon: 'tarbooj', orange: 'santra', grapes: 'angoor', dalia: 'daliya', roti: 'phulka', 'plant-protein': 'pea', oats: 'oatmeal',
 };
 
+/** The food's name plus the other names people use for it, lower case. */
+export const knownNames = (food: Food): string => `${food.name} ${ALIASES[food.id] ?? ''}`.toLowerCase();
+
 /** Every query word must appear in the name or in another common name for it. Exact matches first, then prefix matches, then the rest. */
 export function searchFoods(query: string, diet?: DietStyle, limit = 20): Food[] {
   const q = query.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -343,7 +346,7 @@ export function searchFoods(query: string, diet?: DietStyle, limit = 20): Food[]
   const rank = (name: string): number => (name === q ? 0 : name.startsWith(q) ? 1 : 2);
   return pool
     .map((food) => ({ food, name: food.name.toLowerCase() }))
-    .filter(({ name, food }) => words.every((w) => name.includes(w) || (ALIASES[food.id] ?? '').includes(w)))
+    .filter(({ food }) => words.every((w) => knownNames(food).includes(w)))
     .sort((a, b) => rank(a.name) - rank(b.name))
     .slice(0, Math.max(0, limit))
     .map(({ food }) => food);

@@ -246,6 +246,12 @@ export function runCheckIn(state: AppState, today: IsoDate): { state: AppState; 
   return { state: phaseChanged || checkIn.verdict !== 'needData' ? settle(next, today).state : next, checkIn };
 }
 
+/** Diet, cuisine and allergies change the meal ideas only, so the plan itself is kept. */
+export function updateFoodRules(state: AppState, patch: Partial<Pick<Profile, 'diet' | 'cuisine' | 'allergies' | 'avoidFoods'>>): AppState {
+  if (!state.plan) return state;
+  return { ...state, profile: { ...(state.profile ?? state.plan.profile), ...patch }, plan: { ...state.plan, profile: { ...state.plan.profile, ...patch } } };
+}
+
 export function updateSettings(state: AppState, patch: Partial<Settings>): AppState {
   return { ...state, settings: { ...state.settings, ...patch } };
 }

@@ -33,6 +33,8 @@ async function onboard(page: Page): Promise<void> {
   await page.click(id('archetype-athletic'));
   await next();
   await page.waitForSelector(id('onboarding-food'));
+  await expect(page.locator(id('onboarding-next'))).toBeDisabled(); // allergies have to be answered
+  await page.getByRole('button', { name: 'No allergies' }).click();
   await next();
   await page.waitForSelector(id('onboarding-safety'));
   await page.click(id('agree'));
@@ -252,4 +254,45 @@ test('get there sooner: an option rebuilds the plan with the promised date', asy
   await expect(page.locator(id('screen-plan')).getByText(promised).first()).toBeVisible();
   await page.locator('nav a', { hasText: 'Today' }).click();
   await expect(page.locator(id('screen-today'))).toContainText(promised);
+});
+
+test('diet and allergies: Indian meals without the allergen, and a warning in the food log', async ({ page }) => {
+  const problems = watchErrors(page);
+  await page.goto('/?demo=1#/me');
+  await page.click(id('open-diet'));
+  await page.getByRole('radio', { name: /Vegetarian, no eggs/ }).click();
+  await page.locator(id('cuisine')).getByRole('radio', { name: 'Indian' }).click();
+  await page.locator(id('allergies')).getByRole('button', { name: 'Peanut' }).click();
+  await page.locator(id('allergies')).getByRole('button', { name: 'Milk' }).click();
+  await page.fill(id('avoid-search'), 'baingan');
+  await page.click(id('avoid-eggplant'));
+  await expect(page.locator(id('avoid-foods')).getByRole('button', { name: /Eggplant/ })).toBeVisible();
+  await page.evaluate(() => {
+    window.location.hash = '#/fuel';
+  });
+  await page.locator(id('fuel-tabs')).getByRole('radio', { name: 'Meal plan' }).click();
+  const menu = page.locator(id('meal-plan'));
+  await expect(menu).toContainText('Indian · Vegetarian, no eggs');
+  await expect(menu).toContainText('Left out: milk, peanut');
+  for (let i = 0; i < 6; i++) {
+    const foods = (await menu.locator('li').allTextContents()).join(' ').replace(/(soy|oat|almond) milk/gi, ''); // plant milks hold no dairy
+    expect(foods).not.toMatch(/paneer|curd|ghee|milk|whey|egg|peanut|yogurt/i);
+    await page.click(id('new-plan'));
+  }
+  await page.locator(id('fuel-tabs')).getByRole('radio', { name: 'Log' }).click();
+  await page.click(id('add-food'));
+  await page.fill(id('food-search'), 'lassi');
+  await expect(page.locator(id('food-result-lassi-sweet'))).toContainText('Contains or may contain milk');
+  expect(problems).toEqual([]);
+});
+
+test('someone never asked about allergies is asked on the Food screen', async ({ page }) => {
+  await page.goto('/?demo=1#/fuel');
+  await expect(page.locator(id('allergy-prompt'))).toHaveCount(0);
+  await page.evaluate(() => (window as unknown as { __forma: { actions: { updateFoodRules: (p: object) => void } } }).__forma.actions.updateFoodRules({ allergies: undefined }));
+  await expect(page.locator(id('allergy-prompt'))).toBeVisible();
+  await page.locator(id('allergy-prompt')).getByRole('link').click();
+  await page.locator(id('allergies')).getByRole('button', { name: 'No allergies' }).click();
+  await page.goBack();
+  await expect(page.locator(id('allergy-prompt'))).toHaveCount(0);
 });

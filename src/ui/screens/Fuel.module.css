@@ -152,3 +152,12 @@
 .fibre {
   white-space: nowrap;
 }
+
+.warn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--red);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+}
