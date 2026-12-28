@@ -1,0 +1,318 @@
+# Indian dishes, written for FORMA as typical home or restaurant versions. Estimates per 100 g as eaten.
+# name ~ other names | protein carbs fat fibre | one serving | grams | extra allergens (letters in foodtext.ts)
+Rava idli ~ suji idli|4.5 25 4.5 1.2|2 idli|120|gmul
+Rava dosa ~ suji dosa|4 29 7.5 1.3|1 dosa|110|glmu
+Masala uttapam ~ onion uttapam|5 27 6 2|1 uttapam|150|lu
+Pesarattu ~ moong dosa green gram dosa|8.5 22 4.5 4|1 pesarattu|110|l
+Adai ~ mixed dal dosa|8 26 6 4.5|1 adai|110|l
+Set dosa|4 29 4.5 1.4|2 dosa|140|l
+Neer dosa|2.6 28 2.4 0.8|2 dosa|120|c
+Ragi dosa|4 26 4.5 3.2|1 dosa|90|l
+Onion dosa|4 28 6.5 1.8|1 dosa|120|l
+Paneer dosa|8 25 10 1.6|1 dosa|160|lm
+Appam ~ palappam|2.6 27 3 0.9|2 appam|140|c
+Puttu ~ steamed rice cake|3.4 36 4.6 2.2|1 piece|150|c
+Idiyappam ~ string hoppers|2.4 31 0.6 1|2 pieces|120|
+Ven pongal ~ khara pongal|4.2 19 6 1.5|1 bowl|220|lmt
+Sweet pongal ~ sakkarai pongal chakkara|3.4 36 7 1.2|1 katori|150|lmt
+Semiya upma ~ vermicelli upma seviyan|3.6 23 5 1.5|1 bowl|200|glmu
+Bread upma|5.4 28 6.5 2|1 plate|180|gu
+Sabudana khichdi ~ sago|2.2 31 8.5 1.1|1 plate|200|p
+Sabudana vada|3 35 14 1.4|2 vada|100|p
+Aloo poha ~ kanda poha batata|2.8 26 5 1.6|1 plate|200|plu
+Methi paratha|5.6 34 10 5|1 paratha|80|g
+Gobi paratha ~ cauliflower paratha|5 31 9 4|1 paratha|120|g
+Mooli paratha ~ radish paratha|4.8 30 9 4|1 paratha|120|g
+Onion paratha ~ pyaz paratha|5 34 10 4|1 paratha|110|g
+Dal paratha|7.5 35 9.5 5.5|1 paratha|110|gl
+Egg paratha ~ anda paratha|9 29 13 3.4|1 paratha|130|ge
+Keema paratha|11 27 13 3.2|1 paratha|140|g
+Lachha paratha ~ laccha|6.5 43 16 5|1 paratha|80|gm
+Malabar parotta ~ kerala parotta porotta|6 44 15 1.8|1 parotta|80|gme
+Rumali roti|8 50 4 3|1 roti|60|g
+Tandoori roti|9 49 2.5 6|1 roti|70|g
+Butter roti ~ butter chapati|8.4 45 9 7|1 roti|45|gm
+Makki ki roti ~ maize roti corn roti|5 41 5.5 5|1 roti|80|
+Rice bhakri ~ akki roti chawal roti|3.6 38 3 1.6|1 roti|80|
+Kulcha|7.5 46 6 2.2|1 kulcha|80|gm
+Amritsari kulcha ~ aloo kulcha stuffed|6.4 37 9 3|1 kulcha|140|gm
+Bhatura|7 44 15 1.8|1 bhatura|90|gm
+Garlic naan|8.6 46 9 2.3|1 naan|95|gm
+Butter naan|8.4 45 10.5 2.1|1 naan|95|gm
+Cheese naan|11 40 13 2|1 naan|120|gm
+Luchi|6.6 44 18 1.7|2 luchi|50|g
+Methi puri|7 42 19 5|3 puri|75|g
+Khakhra|12 60 13 9|2 khakhra|40|g
+Dal tadka ~ dal fry tarka yellow dal|5.6 13 3.6 3.8|1 katori|200|lu
+Dal makhani ~ makhni black dal|5.6 12.5 7.2 4|1 katori|200|lm
+Masoor dal ~ red lentil|5.6 13 2.6 3.4|1 katori|200|l
+Toor dal ~ arhar dal tur pigeon pea|5.4 13 2.6 3.6|1 katori|200|lu
+Chana dal curry|6.2 15 3.6 4.6|1 katori|200|l
+Urad dal curry|6.6 13 3 4.6|1 katori|200|l
+Dal palak ~ spinach dal|5 10 3 3.6|1 katori|200|l
+Panchmel dal ~ panchratna|6 13.5 4 4|1 katori|200|lm
+Gujarati dal ~ khatti meethi|3.6 12 2.6 2.4|1 katori|200|lpu
+Rajma masala ~ kidney bean curry|5.6 14 4 4.6|1 katori|200|l
+Lobia curry ~ black eyed beans chawli|5.2 13 3.6 4.2|1 katori|200|l
+Kala chana curry ~ black chickpea|6.4 16 4.2 5.4|1 katori|200|l
+Chole bhature|6.6 29 12 4|1 plate, 2 bhature|350|glm
+Chole kulche|7 29 7 4.6|1 plate|300|glm
+Dal baati churma|7.6 38 15 4.5|1 plate|300|glm
+Litti chokha|7.4 32 7 6|2 litti|250|glu
+Misal pav|7 25 9 5|1 plate|300|glpu
+Usal ~ matki usal sprouts|7 15 5 5|1 katori|180|lcu
+Pithla ~ zunka jhunka besan|6 15 7 3.4|1 katori|150|lu
+Rasam|1 4.4 1.4 0.8|1 bowl|200|lu
+Kootu|3.6 9 3.6 3|1 katori|180|lcu
+Avial|2.2 8 7 3|1 katori|180|mcu
+Thoran ~ cabbage thoran poriyal|2 7.4 5.6 3|1 katori|120|cu
+Beans poriyal|2.4 8 5 3.4|1 katori|120|clu
+Kadai paneer ~ karahi|9 7 15 1.8|1 katori|200|mt
+Shahi paneer|8 8 18 1.2|1 katori|200|mt
+Paneer tikka|15 6 16 1.2|6 pieces|150|mu
+Paneer tikka masala|9 7.6 15 1.6|1 katori|200|mt
+Paneer bhurji|13 5 17 1.2|1 katori|150|m
+Paneer lababdar ~ paneer makhani|8.6 8 16 1.4|1 katori|200|mt
+Chilli paneer ~ chinese|10 12 14 1.4|1 plate|200|mgsl
+Paneer pakora|11 18 19 2|4 pieces|120|ml
+Paneer pulao|6 22 7 1.4|1 plate|250|m
+Paneer kathi roll|9 26 12 2.2|1 roll|180|mg
+Malai kofta|5.6 12 16 2|1 katori|200|mtg
+Lauki kofta ~ dudhi kofta bottle gourd|3.4 10 10 2.4|1 katori|200|l
+Navratan korma|4 10 11 2.4|1 katori|200|mtc
+Veg korma ~ kurma|3 9 9 2.6|1 katori|200|mtc
+Veg kolhapuri|2.6 9 8 3|1 katori|200|cnp
+Veg jalfrezi|2.4 8.6 5.4 2.6|1 katori|200|
+Methi malai matar|5 10 13 3|1 katori|200|mtl
+Aloo matar ~ potato peas curry|2.6 13 4 2.8|1 katori|200|l
+Aloo methi|2.6 14 6 2.8|1 katori|150|
+Aloo palak|2.4 11 4.6 2.4|1 katori|180|
+Aloo jeera ~ jeera aloo|2 18 5.5 2|1 katori|150|
+Dum aloo|2.8 15 8 2.2|1 katori|200|mt
+Aloo baingan|1.8 10 5 2.6|1 katori|180|
+Batata bhaji ~ dry potato sabzi|2 17 5 2|1 katori|150|u
+Gobi matar ~ cauliflower peas|3 8.6 4.6 3|1 katori|180|l
+Cabbage sabzi ~ patta gobi|1.8 7 4 2.6|1 katori|150|u
+Karela sabzi ~ bitter gourd|2 8 7 3|1 katori|120|
+Tinda sabzi ~ round gourd|1.4 6.4 4 2|1 katori|150|
+Turai sabzi ~ tori ridge gourd|1.4 5.6 4 1.6|1 katori|150|
+Parwal sabzi ~ pointed gourd potol|2 8 5 3|1 katori|150|
+Kaddu sabzi ~ pumpkin|1.4 9 4 1.8|1 katori|150|
+Arbi masala ~ colocasia|2.4 17 6 3|1 katori|150|
+Gajar matar ~ carrot peas|2.8 10 4 3.4|1 katori|150|l
+Beetroot poriyal ~ beet sabzi|2 10 4.4 3|1 katori|120|cu
+Capsicum besan sabzi ~ shimla mirch|4 11 6.6 3|1 katori|150|l
+Kathal sabzi ~ jackfruit curry|2.2 13 6 3|1 katori|180|
+Sarson ka saag|3.4 7 5.6 3.4|1 katori|200|mu
+Palak sabzi ~ spinach|3 5 4 2.6|1 katori|150|
+Bharwa baingan ~ stuffed brinjal|3 9 9 3.4|1 katori|150|pnc
+Bagara baingan|3 9 11 3.4|1 katori|180|pnc
+Mirchi ka salan|3 8 12 2.6|1 katori|150|pnc
+Undhiyu|4 14 10 4.6|1 katori|200|lcpn
+Sev tameta ~ sev tamatar|4 14 10 2.4|1 katori|180|l
+Chicken curry|13 4.4 7.6 1|1 katori|200|
+Chicken tikka masala|12 6.4 9 1.2|1 katori|200|mt
+Kadai chicken ~ karahi chicken|13.5 4.8 9 1.2|1 katori|200|
+Chicken korma|12.5 5.6 12 1|1 katori|200|mtc
+Chicken chettinad|13.6 5 9.4 1.6|1 katori|200|c
+Chicken vindaloo|13 5 8 1.2|1 katori|200|u
+Chicken do pyaza|12.6 6 8.4 1.2|1 katori|200|
+Chicken 65|19 11 13 0.8|1 plate|150|mge
+Chilli chicken|15 11 10 1|1 plate|200|gsel
+Chicken pakora|18 13 15 1|6 pieces|150|l
+Chicken lollipop|18 9 14 0.5|4 pieces|160|gse
+Chicken kathi roll ~ frankie|12 24 10 1.8|1 roll|200|ge
+Chicken seekh kebab|19 5 11 1|2 kebabs|120|
+Chicken malai tikka|19 3 13 0.4|6 pieces|150|mt
+Chicken keema ~ mince|17 4 11 1|1 katori|180|
+Chicken saag ~ palak chicken|13 4 7.4 1.8|1 katori|200|m
+Chicken pulao|9 19 6 0.9|1 plate|300|
+Chicken shawarma roll|12 21 10 1.6|1 roll|220|gmen
+Chicken momos ~ dumplings|10 24 5 1.2|6 pieces|150|gs
+Mutton biryani|9.5 18 8 0.9|1 plate|350|m
+Mutton rogan josh|14.5 4 11 0.8|1 katori|200|m
+Mutton keema ~ kheema|16 4.4 14 1|1 katori|180|
+Mutton korma|13.4 5 14 0.9|1 katori|200|mtc
+Mutton seekh kebab|17 5 16 1|2 kebabs|120|
+Haleem|10 12 7 2|1 bowl|250|glmt
+Nihari|13 4 10 0.6|1 bowl|250|g
+Paya soup ~ trotters|7 2 5 0.3|1 bowl|250|
+Egg curry ~ anda curry|7.6 4.4 9 1|1 katori, 2 eggs|220|e
+Egg biryani ~ anda biryani|6.2 20 6.6 0.9|1 plate|300|em
+Egg roll ~ anda roll kathi|9 25 12 1.6|1 roll|170|eg
+Egg fried rice indo chinese|5.4 26 6 0.9|1 plate|300|esgl
+Masala omelette|11 3 13.6 0.6|2-egg omelette|130|e
+Bread omelette|10.5 19 11.5 1.4|1 plate, 2 slices|180|eg
+Fish fry ~ tawa fish masala|19 6 11 0.6|1 piece|100|
+Amritsari fish|17 12 13 1|4 pieces|150|lg
+Goan fish curry|12 5 9 1.4|1 katori|200|cu
+Macher jhol ~ bengali fish curry|12 4.4 6 0.8|1 katori|200|u
+Shorshe ilish ~ hilsa mustard|15 3 18 0.8|1 piece with gravy|150|u
+Prawn curry ~ jhinga masala|12 5 7 1|1 katori|200|c
+Prawn biryani|7.6 19 6 0.8|1 plate|350|m
+Fish biryani|9 19 6.4 0.8|1 plate|350|m
+Crab curry|10 5 7 1|1 katori|200|c
+Hyderabadi biryani ~ dum biryani|9 19 7.4 0.9|1 plate|350|mt
+Tamarind rice ~ puliyodarai pulihora imli|3.4 28 6 1.6|1 plate|200|plu
+Tomato rice ~ thakkali sadam|2.8 25 4.6 1.4|1 plate|220|u
+Coconut rice|3 26 8 1.8|1 plate|200|cltu
+Ghee rice|3 28 6.6 0.6|1 plate|220|mt
+Bisi bele bath|4 19 5 2.4|1 bowl|250|lpmu
+Matar pulao ~ peas pulao|3.6 23 3.8 1.8|1 plate|250|l
+Kashmiri pulao|3.2 26 6 1.2|1 plate|250|mt
+Masala khichdi ~ vegetable khichdi|4 18 3.6 2.2|1 bowl|250|l
+Veg fried rice indo chinese|3 27 5 1.2|1 plate|300|sgl
+Schezwan fried rice ~ szechuan|3.2 28 6.6 1.4|1 plate|300|sgl
+Hakka noodles ~ veg chowmein chow mein|4.6 25 6.4 1.8|1 plate|250|gsl
+Gobi manchurian|3.4 17 10 2.4|1 plate|200|gsl
+Veg manchurian|3.2 15 8.6 2.2|1 plate|200|gsl
+Veg momos ~ steamed dumplings|4.4 25 3.4 1.8|6 pieces|150|gsl
+Fried momos|5 28 12 1.8|6 pieces|160|gsl
+Masala maggi ~ instant noodles|4.4 26 7.4 1.4|1 plate|250|gu
+Manchow soup|1.6 6 2 0.6|1 bowl|250|gsl
+Hot and sour soup|1.4 5.6 1.2 0.5|1 bowl|250|gsl
+Sweet corn soup|1.6 8 1 0.7|1 bowl|250|
+Tomato soup indian|1 7.4 2.4 0.9|1 bowl|250|mg
+Onion pakora ~ pyaz bhajiya kanda bhaji|7 30 18 4|6 pieces|100|l
+Mixed veg pakora ~ bhajiya|6 27 16 3.6|6 pieces|100|l
+Mirchi bajji ~ mirchi bhajiya|5 24 15 3.4|2 pieces|100|l
+Bread pakora|7 30 15 2.6|1 piece|100|gl
+Aloo tikki|3 24 9 2.4|2 tikki|120|
+Aloo chaat|2.8 20 8 2.6|1 plate|150|lm
+Papdi chaat ~ papri|5 27 11 2.4|1 plate|180|glm
+Samosa chaat|5 26 11 3.4|1 plate|250|glm
+Dahi vada ~ dahi bhalla|5.4 17 6.4 2|2 vada|180|lmu
+Dahi puri|4.4 24 8 2.2|6 pieces|180|glm
+Sev puri|4.6 28 11 2.8|6 pieces|150|gl
+Ragda pattice ~ ragda patties|4.6 20 6 3.6|1 plate|250|l
+Dabeli|5 34 10 3|1 dabeli|130|gpm
+Kachori ~ khasta kachori pyaz|7 41 24 4|1 kachori|70|gl
+Moong dal kachori|8 42 24 4.6|1 kachori|60|gl
+Masala vada ~ paruppu vadai dal vada|10 30 16 6|2 vada|80|l
+Batata vada|4 25 13 2.6|2 vada|120|lu
+Punugulu ~ bonda|5.6 31 14 1.8|6 pieces|120|l
+Mysore bonda|6 34 16 1.4|3 pieces|120|gml
+Paniyaram ~ appe paddu|4.6 28 6 1.6|6 pieces|150|lu
+Khandvi|7 14 9 2|6 pieces|100|lmunc
+Khaman ~ khaman dhokla|8 26 7 3|4 pieces|120|lun
+Handvo|7 26 9 3.4|1 piece|120|lmnu
+Muthiya ~ methi muthia|7 27 9 4|6 pieces|120|glnu
+Fafda|13 48 28 7|1 plate|60|l
+Gathiya ~ ganthia|13 48 32 7|1 bowl|30|l
+Sev ~ nylon sev|13 47 33 7|1 bowl|30|l
+Aloo bhujia ~ bikaneri bhujia|10 44 38 5|1 bowl|30|l
+Mixture ~ namkeen chivda farsan|12 47 30 6|1 bowl|30|lpt
+Poha chivda|8 52 24 4|1 bowl|30|lpt
+Chakli ~ murukku|9 53 28 4|3 pieces|45|lnm
+Mathri|8 51 28 3|3 pieces|45|g
+Shakarpara ~ shankarpali|6 59 24 2|1 bowl|40|gm
+Banana chips ~ kela wafers kerala|2.4 55 33 6|1 bowl|30|c
+Papad roasted ~ papadum appalam|24 58 3 12|2 papad|20|l
+Papad fried|19 47 30 10|2 papad|25|l
+Roasted peanuts masala ~ masala peanuts|18 34 36 7|1 handful|30|pl
+Masala corn ~ butter corn bhutta|3.4 21 5 2.6|1 cup|150|m
+Bhutta ~ roasted corn on the cob|3.4 21 1.6 2.7|1 cob|120|
+Shakarkandi chaat ~ sweet potato chaat|1.8 23 0.6 3.4|1 plate|150|
+Kachumber salad ~ cucumber onion tomato|1 5 0.3 1.4|1 katori|120|
+Sprouts salad ~ moong sprouts chaat|5 11 0.8 3|1 bowl|150|l
+Boondi raita|3.6 8 5 0.6|1 katori|150|ml
+Cucumber raita ~ kheera|2.8 4.6 2.6 0.4|1 katori|150|m
+Mint chutney ~ pudina green coriander hari|2.4 8 1.4 3|2 tbsp|30|
+Tamarind chutney ~ imli sweet meethi|0.8 50 0.3 2|1 tbsp|20|
+Tomato chutney|1.8 9 6 2|2 tbsp|40|u
+Peanut chutney ~ groundnut|9 13 19 4|2 tbsp|40|pu
+Garlic chutney ~ lasun lahsun dry|10 25 30 9|1 tbsp|12|pcn
+Idli podi ~ gunpowder molaga podi|18 45 18 15|1 tbsp|10|ln
+Mango pickle ~ aam ka achar|1.4 8 22 3|1 tbsp|15|u
+Lemon pickle ~ nimbu achar|1.4 12 10 3|1 tbsp|15|u
+Rasgulla ~ rosogolla|4 42 2 0|2 pieces|100|m
+Rasmalai ~ ras malai|7 24 9 0.2|2 pieces|120|mt
+Jalebi|3 62 17 0.8|2 pieces|60|gm
+Imarti|4 58 16 1|1 piece|50|lm
+Kaju katli ~ kaju barfi cashew|11 52 24 1.6|2 pieces|30|tm
+Besan ladoo ~ laddu|10 48 27 4|1 ladoo|40|lmt
+Motichoor ladoo ~ boondi laddu|6 58 18 2|1 ladoo|45|lmt
+Coconut ladoo ~ nariyal|5 52 22 5|1 ladoo|35|cm
+Til ladoo ~ tilgul sesame|11 48 30 7|1 ladoo|25|np
+Gond ladoo ~ dink|8 48 28 4|1 ladoo|40|gmt
+Rava ladoo ~ suji|7 57 19 1.6|1 ladoo|40|gmtc
+Dry fruit ladoo ~ khajur dates|8 53 20 7|1 ladoo|30|tm
+Milk barfi ~ khoya burfi|11 51 19 0.2|1 piece|35|mt
+Coconut barfi|5 53 20 4|1 piece|35|cm
+Peda ~ pedha|11 56 16 0|1 piece|30|mt
+Mysore pak|6 45 38 2|1 piece|40|lm
+Soan papdi ~ son papri|6 62 24 2|1 piece|30|glmt
+Balushahi ~ badusha|4 56 24 1|1 piece|50|gm
+Gajar ka halwa ~ carrot halwa|3.6 28 11 2|1 katori|120|mt
+Suji halwa ~ sheera kesari rava|3.4 38 13 0.8|1 katori|120|gmt
+Moong dal halwa|6 36 21 2|1 katori|100|lmt
+Atta halwa ~ kada prasad|4 40 20 3|1 katori|100|gm
+Lauki halwa ~ dudhi|3 26 9 1|1 katori|120|mt
+Semiya payasam ~ seviyan kheer vermicelli|3.4 22 5 0.4|1 katori|150|gmt
+Phirni|3.6 22 5 0.2|1 katori|130|mt
+Rabdi ~ rabri basundi|8 24 11 0|1 katori|100|mt
+Shrikhand|7 38 7 0|1 katori|100|mt
+Mishti doi ~ sweet curd|4.4 21 5 0|1 katori|120|m
+Sandesh ~ sondesh|14 38 12 0|1 piece|35|mt
+Kulfi|5 24 12 0.2|1 stick|70|mt
+Falooda|3 22 5 0.8|1 glass|300|gmt
+Puran poli ~ holige obbattu|7 54 9 5|1 poli|80|glm
+Malpua|4.6 45 16 1|1 piece|60|gm
+Ghevar|4 50 25 0.6|1 piece|80|gmt
+Modak ~ ukadiche|3 41 7 2|1 modak|50|cm
+Gujiya ~ karanji|6 50 25 2|1 piece|50|gmtc
+Anarsa|4 60 15 1.4|1 piece|35|n
+Peanut ladoo ~ moongphali jaggery|15 45 29 5|1 ladoo|30|p
+Gajak ~ til chikki rewri|11 58 24 6|1 piece|25|np
+Filter coffee ~ south indian kaapi|1.6 6.6 1.8 0|1 cup|150|m
+Black tea ~ kali chai no milk|0 0.3 0 0|1 cup|200|
+Green tea|0 0.2 0 0|1 cup|200|
+Lemon tea ~ nimbu chai|0 5 0 0|1 cup|200|
+Ginger tea with milk ~ adrak chai masala chai|1.2 7 1.4 0|1 cup|150|m
+Milk with turmeric ~ haldi doodh golden|3.2 7.6 3.4 0.1|1 glass|250|m
+Badam milk ~ almond milk doodh|4 11 5 0.4|1 glass|250|mt
+Thandai|4 14 6 0.6|1 glass|250|mt
+Mango lassi|2.4 14 2.2 0.4|1 glass|250|m
+Masala chaas ~ spiced buttermilk|1.3 2 0.8 0|1 glass|250|m
+Nimbu pani ~ lemonade shikanji lemon water|0.1 7 0 0|1 glass|250|
+Aam panna ~ raw mango drink|0.2 12 0 0.4|1 glass|250|
+Jaljeera|0.2 3 0.1 0.3|1 glass|250|
+Sugarcane juice ~ ganne ka ras|0.1 13 0.1 0|1 glass|250|
+Coconut water ~ nariyal pani tender|0.6 4.4 0.2 1|1 coconut|300|c
+Banana shake ~ kela milkshake|3.2 15 2.8 0.8|1 glass|300|m
+Mango shake|2.8 16 2.6 0.6|1 glass|300|m
+Sattu drink ~ sattu sharbat namkeen|3 8 0.8 2|1 glass|300|l
+Rose milk ~ rooh afza milk|3 13 3 0|1 glass|250|m
+Cold coffee|2.8 12 3.4 0|1 glass|300|m
+Sol kadhi ~ kokum|0.8 3 5 0.6|1 glass|200|cu
+Ragi malt ~ ragi ambali java nachni porridge|2 13 1.2 1.4|1 glass|250|m
+Bajra khichdi|4 18 4 3|1 bowl|250|l
+Thali, vegetarian ~ veg thali meals|4.6 21 5 3|1 thali|600|glmu
+Thali, non vegetarian ~ chicken thali|7.6 19 6 2.4|1 thali|650|glmu
+Rice and curd with pickle ~ dahi chawal|3 18 3.6 0.5|1 plate|300|mu
+Roti sabzi ~ chapati with vegetables|5 25 5.6 4.4|2 roti, 1 katori|230|g
+Dal roti|7 26 4.4 5|2 roti, 1 katori|280|gl
+Aloo puri ~ poori bhaji|4.8 28 12 3|4 puri, 1 katori|250|g
+Kathi roll, vegetable|5 28 10 3|1 roll|170|g
+Veg burger indian ~ aloo tikki burger|5.6 30 10 2.6|1 burger|170|gmsn
+Veg sandwich, grilled ~ bombay sandwich|6.4 28 9 2.8|1 sandwich|180|gm
+Paneer sandwich|10 26 11 2.4|1 sandwich|180|gm
+Veg cutlet|4 23 11 3|2 cutlets|120|gl
+Hara bhara kebab|5 20 9 4|4 pieces|120|lg
+Dahi kebab ~ dahi ke kebab|9 17 12 1.4|4 pieces|120|mgl
+Soya chaap masala ~ chaap|12 9 9 3|1 katori|200|sglmt
+Tandoori soya chaap|16 12 8 3|1 plate|180|sglmu
+Mushroom masala ~ khumb matar|3.4 7 7 2|1 katori|200|mt
+Corn palak|4 11 6 2.6|1 katori|200|m
+Cheese corn sandwich|9 28 12 2|1 sandwich|160|gm
+Moringa dal ~ drumstick leaves sahjan|5.4 11 3 3.6|1 katori|200|l
+Drumstick curry ~ sahjan ki phali|2 8 4.6 3|1 katori|180|c
+Tinda, lotus stem curry ~ kamal kakdi nadru|2.4 13 5 3.4|1 katori|180|
+Raw banana curry ~ kacha kela vazhakkai|1.6 18 5 2.6|1 katori|150|cu
+Dal vada curry ~ kuzhambu|4 10 7 2.4|1 katori|200|lu
+Handi biryani, vegetable ~ dum veg biryani|3.6 22 5.6 1.8|1 plate|300|mt
+Egg puff ~ anda patties|9 28 19 1.2|1 puff|90|egm
+Veg puff ~ patties|5 32 19 2|1 puff|85|gm
+Chicken puff|10 28 19 1.2|1 puff|90|gm
+Khari biscuit|8 52 29 2|2 pieces|30|gm
+Nankhatai|6 58 27 2|2 pieces|40|glm
