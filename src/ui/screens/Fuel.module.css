@@ -161,3 +161,42 @@
   font-size: var(--fs-xs);
   font-weight: 600;
 }
+.repeat {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 52px;
+  padding: var(--s-2) 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  color: var(--volt);
+}
+.clip {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--fs-xs);
+  color: var(--ink-dim);
+}
+.saveMeal {
+  margin-left: calc(var(--s-3) * -1);
+}
+.saved {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  border-bottom: 1px solid var(--line);
+}
+.savedOpen {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  padding: var(--s-2) 0;
+  text-align: left;
+}
+.portions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--s-2);
+}

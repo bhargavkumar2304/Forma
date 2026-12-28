@@ -1,11 +1,12 @@
-import { ArrowLeft, ChevronLeft, ChevronRight, Info, PenLine, Plus, RefreshCw, Shuffle, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
+import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, Info, PenLine, Plus, RefreshCw, Shuffle, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import * as engine from '@/engine';
-import type { AppState, DayLog, Food, FoodEntry, IsoDate, MealPlan, MealSlot, Plan } from '@/engine';
+import type { AppState, DayLog, Food, FoodEntry, IsoDate, MealItem, MealPlan, MealSlot, Plan, SavedMeal } from '@/engine';
 import { useData, useToday, useUnits } from '@/state/selectors';
 import { actions, toast } from '@/state/store';
 import { Bar, Button, Dim, Empty, Field, IconButton, LinkButton, Note, NumberInput, Panel, Ring, Screen, Segmented, Sheet, Stepper, TextInput, cx, kit } from '../kit/kit';
 import { foodWarning } from './Diet';
+import { ItemList, RepeatDay, RepeatMeal, SLOT_NAME, SaveMealSheet, SavedMealRow, SavedMealView, logItems, plannedItems } from './MyMeals';
 import s from './Fuel.module.css';
 
 type Tab = 'log' | 'plan';
@@ -16,7 +17,6 @@ interface Shuffles {
   swapped: { key: string; plan: MealPlan } | null;
 }
 
-const SLOT_NAME: Record<MealSlot, string> = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snack: 'Snack' };
 const STARTERS = ['chicken-breast', 'egg', 'greek-yogurt-0', 'tofu-firm', 'lentils-cooked', 'white-rice', 'oats', 'bread-wholemeal', 'potato-boiled', 'banana', 'apple', 'broccoli', 'milk-semi', 'soy-milk', 'whey', 'plant-protein', 'olive-oil', 'almonds'];
 
 const INDIAN_STARTERS = ['roti', 'white-rice', 'dal', 'curd', 'paneer', 'egg', 'chicken-curry-rice', 'dal-rice', 'rajma-chawal', 'chana-masala', 'idli', 'dosa', 'poha', 'paratha', 'khichdi', 'mixed-veg-sabzi', 'chai', 'buttermilk', 'banana', 'peanuts', 'ghee'];
@@ -84,7 +84,7 @@ export function Fuel() {
         />
       </div>
 
-      {tab === 'log' ? <LogView plan={plan} day={day} onAdd={(slot) => setAdding(slot ?? nextSlot)} /> : <MealPlanView plan={plan} date={date} isToday={date === today} shuffles={shuffles} setShuffles={setShuffles} />}
+      {tab === 'log' ? <LogView data={data} plan={plan} day={day} today={today} onAdd={(slot) => setAdding(slot ?? nextSlot)} /> : <MealPlanView plan={plan} date={date} isToday={date === today} shuffles={shuffles} setShuffles={setShuffles} />}
 
       <Water plan={plan} day={day} />
 
@@ -160,7 +160,9 @@ function Targets({ plan, day, onWhy }: { plan: Plan; day: DayLog; onWhy: () => v
 
 // ───────────────────────────────────────────────────────────── log
 
-function LogView({ plan, day, onAdd }: { plan: Plan; day: DayLog; onAdd: (slot?: MealSlot) => void }) {
+function LogView({ data, plan, day, today, onAdd }: { data: AppState; plan: Plan; day: DayLog; today: IsoDate; onAdd: (slot?: MealSlot) => void }) {
+  const [saving, setSaving] = useState<MealSlot | null>(null);
+  const closeSaving = useCallback(() => setSaving(null), []);
   const planned = slotsFor(plan);
   const slots = [...planned, ...[...new Set(day.foods.map((f) => f.meal))].filter((m) => !planned.includes(m))];
   return (
@@ -171,6 +173,7 @@ function LogView({ plan, day, onAdd }: { plan: Plan; day: DayLog; onAdd: (slot?:
       {day.foods.length === 0 && (
         <Panel tone="flat">
           <Empty title="Nothing logged yet">Add what you ate, or log a meal from the meal plan. Rough portions are fine: every number here is an estimate.</Empty>
+          <RepeatDay data={data} date={day.date} today={today} />
         </Panel>
       )}
       {slots.map((slot) => {
@@ -197,9 +200,16 @@ function LogView({ plan, day, onAdd }: { plan: Plan; day: DayLog; onAdd: (slot?:
                 <IconButton icon={X} size={16} label={`Remove ${f.name}`} onClick={() => actions.removeFood(day.date, f.id)} />
               </div>
             ))}
+            {entries.length === 0 && <RepeatMeal data={data} date={day.date} today={today} slot={slot} />}
+            {entries.length > 0 && !engine.findSaved(data.savedMeals, engine.toItems(entries)) && (
+              <Button variant="quiet" size="sm" icon={Bookmark} onClick={() => setSaving(slot)} className={s.saveMeal} data-testid={`save-meal-${slot}`}>
+                Save as my meal
+              </Button>
+            )}
           </Panel>
         );
       })}
+      {saving !== null && <SaveMealSheet items={engine.toItems(day.foods.filter((f) => f.meal === saving))} slot={saving} onClose={closeSaving} />}
     </>
   );
 }
@@ -229,6 +239,7 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
   const [query, setQuery] = useState('');
   const [food, setFood] = useState<Food | null>(null);
   const [custom, setCustom] = useState<Custom | null>(null);
+  const [saved, setSaved] = useState<SavedMeal | null>(null);
   const [grams, setGrams] = useState(100);
   const [meal, setMeal] = useState<MealSlot>(initialMeal);
   const rules = engine.foodRules(plan.profile);
@@ -245,7 +256,15 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
     toast(`Added to ${SLOT_NAME[meal].toLowerCase()}`);
     onClose();
   };
+  const logSaved = (items: MealItem[]): void => {
+    logItems(date, meal, items);
+    toast(`Added to ${SLOT_NAME[meal].toLowerCase()}`);
+    onClose();
+  };
+  const q = query.trim().toLowerCase();
+  const myMeals = data.savedMeals.filter((m) => m.name.toLowerCase().includes(q));
   const toSearch = (): void => {
+    setSaved(null);
     setFood(null);
     setCustom(null);
   };
@@ -278,7 +297,7 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
   const live = food ? engine.macrosForGrams(food, grams) : null;
 
   return (
-    <Sheet open onClose={onClose} eyebrow={date === today ? 'Today' : engine.formatDayLong(date)} title={food ? food.name : custom ? 'Custom entry' : 'Add food'} testId="sheet-add-food">
+    <Sheet open onClose={onClose} eyebrow={date === today ? 'Today' : engine.formatDayLong(date)} title={food ? food.name : saved ? saved.name : custom ? 'Custom entry' : 'Add food'} testId="sheet-add-food">
       {food && live ? (
         <>
           {back}
@@ -322,6 +341,13 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
             Add to log
           </Button>
         </>
+      ) : saved ? (
+        <>
+          {back}
+          <SavedMealView meal={saved} rules={rules} onLog={logSaved} onDeleted={toSearch}>
+            {mealPicker}
+          </SavedMealView>
+        </>
       ) : custom ? (
         <>
           {back}
@@ -361,10 +387,18 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
           <Button block icon={PenLine} onClick={() => setCustom({ name: query.trim(), kcal: null, proteinG: null, carbsG: null, fatG: null })} data-testid="custom-entry">
             Custom entry
           </Button>
+          {myMeals.length > 0 && (
+            <div data-testid="my-meals">
+              <h3 className="t-label">My meals</h3>
+              {myMeals.map((m) => (
+                <SavedMealRow key={m.id} meal={m} rules={rules} onOpen={() => setSaved(m)} onLog={() => logSaved(m.items)} />
+              ))}
+            </div>
+          )}
           {query.trim() ? (
             results.length > 0 ? (
               <div>{results.map(row)}</div>
-            ) : (
+            ) : myMeals.length > 0 ? null : (
               <Empty title="No match">Try a shorter word, or add it as a custom entry.</Empty>
             )
           ) : (
@@ -411,10 +445,7 @@ function MealPlanView({ plan, date, isToday, shuffles, setShuffles }: { plan: Pl
   const isLogged = (meal: MealPlan['meals'][number]): boolean => meal.items.every((i) => eaten.some((f) => f.meal === meal.slot && f.foodId === i.foodId && f.grams === i.grams));
   const log = (meal: MealPlan['meals'][number]): void => {
     if (isLogged(meal)) return;
-    actions.addFoods(
-      date,
-      meal.items.map((i) => ({ meal: meal.slot, name: engine.findFood(i.foodId)?.name ?? i.foodId, kcal: i.kcal, proteinG: i.proteinG, carbsG: i.carbsG, fatG: i.fatG, foodId: i.foodId, grams: i.grams })),
-    );
+    logItems(date, meal.slot, plannedItems(meal));
     toast(`${SLOT_NAME[meal.slot]} logged${isToday ? '' : ` for ${engine.formatDay(date)}`}`);
   };
 
@@ -448,18 +479,7 @@ function MealPlanView({ plan, date, isToday, shuffles, setShuffles }: { plan: Pl
               <p className="t-label">{SLOT_NAME[meal.slot]}</p>
               <h3 className="t-h3">{meal.title}</h3>
             </div>
-            <ul className={s.items}>
-              {meal.items.map((i) => (
-                <li key={i.foodId} className={s.item}>
-                  <span className={s.itemName}>{engine.findFood(i.foodId)?.name ?? i.foodId}</span>
-                  <span className={s.mono}>
-                    {engine.piecesIn(i.foodId, i.grams) !== null && `${engine.piecesIn(i.foodId, i.grams)} × `}
-                    {num(engine.piecesIn(i.foodId, i.grams) !== null ? i.grams / engine.piecesIn(i.foodId, i.grams)! : i.grams)} g
-                  </span>
-                  <span className={cx(s.mono, s.itemKcal)}>{num(i.kcal)} kcal</span>
-                </li>
-              ))}
-            </ul>
+            <ItemList items={plannedItems(meal)} />
             <p className="t-small">
               <strong className={kit.hi}>{num(meal.totals.kcal)} kcal</strong> · {macroLine(meal.totals)}
             </p>

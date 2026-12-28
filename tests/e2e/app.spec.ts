@@ -297,6 +297,28 @@ test('someone never asked about allergies is asked on the Food screen', async ({
   await expect(page.locator(id('allergy-prompt'))).toHaveCount(0);
 });
 
+test('saved meals and repeats log in one tap', async ({ page }) => {
+  const problems = watchErrors(page);
+  await page.goto('/?demo=1#/fuel');
+  await page.click(id('repeat-day'));
+  await page.click(id('save-meal-breakfast'));
+  await page.fill(id('meal-name'), 'Usual breakfast');
+  await page.click(id('confirm-save-meal'));
+  await expect(page.locator(id('save-meal-breakfast'))).toHaveCount(0);
+  const count = (): Promise<number> => page.evaluate(() => Object.values((window as unknown as { __forma: { get: () => { days: Record<string, { foods: unknown[] }> } } }).__forma.get().days).reduce((n, d) => n + d.foods.length, 0));
+  const before = await count();
+  await page.click(id('add-dinner'));
+  await page.locator(id('my-meals')).locator(id('log-saved')).click();
+  expect(await count()).toBeGreaterThan(before);
+  await page.click(id('add-food'));
+  await page.locator(id('my-meals')).locator(id('open-saved')).click();
+  await page.getByRole('button', { name: '2× portion', exact: true }).click();
+  await page.click(id('delete-saved'));
+  await expect(page.locator(id('my-meals'))).toHaveCount(0);
+  await expect(page.locator(id('food-search'))).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test('reminders can be switched on and timed', async ({ page }) => {
   const problems = watchErrors(page);
   await page.goto('/?demo=1#/me');
