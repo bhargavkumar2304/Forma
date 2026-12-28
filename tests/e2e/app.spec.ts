@@ -319,6 +319,24 @@ test('saved meals and repeats log in one tap', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test('what should I eat now suggests dishes and logs one', async ({ page }) => {
+  const problems = watchErrors(page);
+  await page.goto('/?demo=1#/fuel');
+  await page.click(id('eat-now'));
+  await expect(page.locator(id('eat-now-left'))).toContainText('left today');
+  await expect(page.locator(id('eat-now-idea'))).toHaveCount(3);
+  await page.click(id('more-ideas'));
+  await page.locator(id('log-idea')).first().click();
+  await expect(page.locator(id('sheet-eat-now'))).toHaveCount(0);
+  await expect(page.locator(id('fuel-targets'))).not.toContainText('Protein0 /');
+  // A tapped reminder opens this address.
+  await page.goto('/?demo=1#/fuel/now');
+  await expect(page.locator(id('sheet-eat-now'))).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/#\/fuel$/);
+  expect(problems).toEqual([]);
+});
+
 test('reminders can be switched on and timed', async ({ page }) => {
   const problems = watchErrors(page);
   await page.goto('/?demo=1#/me');

@@ -1,10 +1,10 @@
-/** Eating the same again: saved meals and repeats of an earlier day. */
+/** Eating the same again: saved meals, repeats of an earlier day, and ideas for right now. */
 import { Bookmark, ChevronRight, Plus, RefreshCw, Trash2, TriangleAlert } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import * as engine from '@/engine';
-import type { AppState, FoodRules, IsoDate, MealItem, MealSlot, PlannedMeal, SavedMeal } from '@/engine';
+import type { AppState, FoodRules, IsoDate, MealItem, MealSlot, Plan, PlannedMeal, SavedMeal } from '@/engine';
 import { actions, toast } from '@/state/store';
-import { Button, Dim, Field, Note, Sheet, TextInput, cx } from '../kit/kit';
+import { Button, Dim, Empty, Field, Note, Panel, Sheet, TextInput, cx, kit } from '../kit/kit';
 import { foodWarning } from './Diet';
 import s from './Fuel.module.css';
 
@@ -203,5 +203,77 @@ export function SavedMealView({ meal, rules, onLog, onDeleted, children }: { mea
         Delete this saved meal
       </Button>
     </>
+  );
+}
+
+// ───────────────────────────────────────────────────────────── right now
+
+export function EatNowSheet({ data, plan, today, onClose }: { data: AppState; plan: Plan; today: IsoDate; onClose: () => void }) {
+  const [round, setRound] = useState(0);
+  const [hour] = useState(() => new Date().getHours());
+  const day = engine.dayOf(data, today);
+  const rules = useMemo(() => engine.foodRules(plan.profile), [plan.profile]);
+  const now = useMemo(() => {
+    const targets = { ...plan.nutrition, kcal: day.targets?.kcal ?? plan.nutrition.kcal, proteinG: day.targets?.proteinG ?? plan.nutrition.proteinG };
+    return engine.eatNow({ targets, eaten: engine.dayTotals(day), logged: day.foods.map((f) => f.meal), mealsPerDay: plan.profile.mealsPerDay, hour, food: rules, seed: engine.mixSeed(today, round) });
+  }, [day, plan, hour, rules, today, round]);
+  const mine = now.done
+    ? []
+    : data.savedMeals.filter((meal) => {
+        const { kcal } = engine.itemTotals(meal.items);
+        return kcal >= now.aim.kcal * 0.6 && kcal <= Math.min(now.aim.kcal * 1.3, now.left.kcal * 1.1) && engine.itemsFit(meal.items, rules);
+      }).slice(0, 2);
+  const slotName = SLOT_NAME[now.slot].toLowerCase();
+  const log = useCallback(
+    (items: MealItem[]): void => {
+      logItems(today, now.slot, items);
+      toast(`Added to ${slotName}`);
+      onClose();
+    },
+    [today, now.slot, slotName, onClose],
+  );
+  const card = (key: string, title: string, items: MealItem[], label: string) => {
+    const totals = engine.itemTotals(items);
+    return (
+      <Panel key={key} label={title} testId="eat-now-idea">
+        <div className={kit.stack}>
+          <div className={cx(kit.stack, kit.stackTight)}>
+            <p className="t-label">{label}</p>
+            <h3 className="t-h3">{title}</h3>
+          </div>
+          <ItemList items={items} />
+          <p className="t-small">
+            <strong className={kit.hi}>{num(totals.kcal)} kcal</strong> · {num(totals.proteinG)} g protein
+          </p>
+          <Button block onClick={() => log(items)} data-testid="log-idea">
+            I ate this, log it
+          </Button>
+        </div>
+      </Panel>
+    );
+  };
+
+  return (
+    <Sheet open onClose={onClose} eyebrow="Right now" title="What should I eat?" testId="sheet-eat-now">
+      {now.done ? (
+        <Empty title="You have reached today’s calories">Still hungry? Eat something light, such as fruit or vegetables. One day a little over changes nothing.</Empty>
+      ) : (
+        <>
+          <p className="t-body" data-testid="eat-now-left">
+            You have <strong className={kit.hi}>{num(now.left.kcal)} kcal</strong> and <strong className={kit.hi}>{num(now.left.proteinG)} g protein</strong> left today. A good {slotName} now is about <strong className={kit.hi}>{num(engine.roundTo(now.aim.kcal, 10))} kcal</strong>.
+          </p>
+          {now.spareKcal >= 150 && <Note>That still leaves about {num(engine.roundTo(now.spareKcal, 10))} kcal. If you have room, add another snack or a glass of something filling later.</Note>}
+          {rules.allergies.length > 0 && <p className="t-small">Without {rules.allergies.map((a) => engine.allergenLabel(a).toLowerCase()).join(', ')}. Check labels too.</p>}
+          {mine.map((meal) => card(meal.id, meal.name, meal.items, 'From my meals'))}
+          {now.ideas.map((idea, i) => card(`${round}-${i}`, idea.title, plannedItems(idea), `${SLOT_NAME[now.slot]} idea`))}
+          {now.ideas.length === 0 && <Empty title="No dish fits">Your food choices leave out too much for a suggestion. You can change them under Diet.</Empty>}
+          {now.ideas.length > 0 && (
+            <Button block icon={RefreshCw} onClick={() => setRound(round + 1)} data-testid="more-ideas">
+              Show other ideas
+            </Button>
+          )}
+        </>
+      )}
+    </Sheet>
   );
 }

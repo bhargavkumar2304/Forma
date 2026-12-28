@@ -1,6 +1,7 @@
 /** Meals people eat again: saved ones, and copies of an earlier day. */
 import { addDays } from './dates';
-import type { AppState, FoodEntry, IsoDate, Macros, MealItem, MealSlot, SavedMeal } from './types';
+import { findFood, fitsRules } from './foods';
+import type { AppState, FoodEntry, FoodRules, IsoDate, Macros, MealItem, MealSlot, SavedMeal } from './types';
 import { round } from './units';
 
 /** Log entries without what ties them to one day. */
@@ -23,6 +24,13 @@ const signature = (items: readonly MealItem[]): string =>
 
 /** The saved meal with exactly these foods and amounts. */
 export const findSaved = (saved: readonly SavedMeal[], items: readonly MealItem[]): SavedMeal | undefined => saved.find((m) => signature(m.items) === signature(items));
+
+/** Whether every listed food suits the diet, allergies and leave-out list. Typed-in entries cannot be checked. */
+export const itemsFit = (items: readonly MealItem[], rules: FoodRules): boolean =>
+  items.every((i) => {
+    const food = i.foodId ? findFood(i.foodId) : undefined;
+    return !food || fitsRules(food, rules);
+  });
 
 /** How far back "same as last time" looks. */
 export const REPEAT_DAYS = 7;

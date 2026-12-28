@@ -14,7 +14,7 @@ FORMA is one codebase that ships three ways: a native Android app, a native iOS 
 6. **Corrects itself.** A weekly review compares your real weight trend with the plan and moves calories by a small step, never below a safe floor.
 7. **Keeps you going.** XP, levels, 47 achievements, weekly goals and a streak that forgives a missed day. Nothing is taken away for missing a session.
 
-Also: a food log with over 220 foods (searchable by Hindi names too), a generated meal plan that hits your targets in Indian or mixed style for six diets including egg-free vegetarian and Jain, twelve allergy filters plus single foods to leave out, saved meals and one-tap repeats of an earlier day, progress charts, personal records, metric and imperial units, backup export and import. Light and dark themes (or match the device), a large text size, and a “?” next to gym terms that explains them in plain words.
+Also: a food log with over 220 foods (searchable by Hindi names too), a generated meal plan that hits your targets in Indian or mixed style for six diets including egg-free vegetarian and Jain, twelve allergy filters plus single foods to leave out, saved meals and one-tap repeats of an earlier day, “What should I eat now?” with dishes sized to what is left of the day, progress charts, personal records, metric and imperial units, backup export and import. Light and dark themes (or match the device), a large text size, and a “?” next to gym terms that explains them in plain words.
 
 ## Run it
 

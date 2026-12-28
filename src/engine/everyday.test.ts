@@ -4,7 +4,7 @@ import { ALLERGENS, DIET_INFO } from './allergens';
 import { addDays, weekdayOf } from './dates';
 import { findFood, fitsRules } from './foods';
 import { eatNow } from './meals';
-import { deleteMeal, findSaved, itemTotals, lastEaten, saveMeal, scaleItems, toItems } from './mymeals';
+import { deleteMeal, findSaved, itemTotals, itemsFit, lastEaten, saveMeal, scaleItems, toItems } from './mymeals';
 import { MAX_REMINDERS, REMINDER_DAYS, minutesOf, reminderKinds, upcomingReminders } from './reminders';
 import { createRng } from './rng';
 import { goalFromArchetype } from './body';
@@ -71,6 +71,8 @@ describe('my meals', () => {
     expect(findSaved(state.savedMeals, items.slice(0, 1))).toBeUndefined();
     expect(itemTotals(scaleItems(items, 0.5))).toMatchObject({ kcal: 200, proteinG: 5 });
     expect(saveMeal(base, { id: 'x', name: ' ', items })).toBe(base);
+    expect(itemsFit(items, { diet: 'vegetarian', cuisine: 'any', allergies: [], avoidFoods: [] })).toBe(true);
+    expect(itemsFit(items, { diet: 'vegan', cuisine: 'any', allergies: [], avoidFoods: [] })).toBe(false);
     expect(deleteMeal(state, 'm1').savedMeals).toEqual([]);
   });
   it('find the last day or meal, looking back a week at most', () => {

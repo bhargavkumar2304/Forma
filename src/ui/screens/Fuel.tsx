@@ -1,12 +1,13 @@
-import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, Info, PenLine, Plus, RefreshCw, Shuffle, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, Info, Lightbulb, PenLine, Plus, RefreshCw, Shuffle, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as engine from '@/engine';
 import type { AppState, DayLog, Food, FoodEntry, IsoDate, MealItem, MealPlan, MealSlot, Plan, SavedMeal } from '@/engine';
 import { useData, useToday, useUnits } from '@/state/selectors';
 import { actions, toast } from '@/state/store';
 import { Bar, Button, Dim, Empty, Field, IconButton, LinkButton, Note, NumberInput, Panel, Ring, Screen, Segmented, Sheet, Stepper, TextInput, cx, kit } from '../kit/kit';
+import { navigate, useRoute } from '../router';
 import { foodWarning } from './Diet';
-import { ItemList, RepeatDay, RepeatMeal, SLOT_NAME, SaveMealSheet, SavedMealRow, SavedMealView, logItems, plannedItems } from './MyMeals';
+import { EatNowSheet, ItemList, RepeatDay, RepeatMeal, SLOT_NAME, SaveMealSheet, SavedMealRow, SavedMealView, logItems, plannedItems } from './MyMeals';
 import s from './Fuel.module.css';
 
 type Tab = 'log' | 'plan';
@@ -36,6 +37,12 @@ export function Fuel() {
   // Sheets need a stable onClose, or they take focus back from the input on every render.
   const closeAdd = useCallback(() => setAdding(null), []);
   const closeWhy = useCallback(() => setWhy(false), []);
+  // A meal reminder opens #/fuel/now, so the address decides whether the ideas are showing.
+  const ideas = useRoute().args[0] === 'now';
+  const closeIdeas = useCallback(() => navigate('fuel', { replace: true }), []);
+  useEffect(() => {
+    if (ideas) setPicked(null);
+  }, [ideas]);
 
   const { plan } = data;
   if (!plan) return null;
@@ -88,6 +95,7 @@ export function Fuel() {
 
       <Water plan={plan} day={day} />
 
+      {ideas && <EatNowSheet data={data} plan={plan} today={today} onClose={closeIdeas} />}
       {adding !== null && <AddFoodSheet data={data} plan={plan} date={date} meal={adding} onClose={closeAdd} />}
 
       <Sheet open={why} onClose={closeWhy} eyebrow="Your targets" title="Why these numbers" testId="sheet-why">
@@ -170,6 +178,11 @@ function LogView({ data, plan, day, today, onAdd }: { data: AppState; plan: Plan
       <Button variant="primary" size="lg" block icon={Plus} onClick={() => onAdd()} data-testid="add-food">
         Add food
       </Button>
+      {day.date === today && (
+        <Button block icon={Lightbulb} onClick={() => navigate('fuel/now', { replace: true })} data-testid="eat-now">
+          What should I eat now?
+        </Button>
+      )}
       {day.foods.length === 0 && (
         <Panel tone="flat">
           <Empty title="Nothing logged yet">Add what you ate, or log a meal from the meal plan. Rough portions are fine: every number here is an estimate.</Empty>
