@@ -587,6 +587,8 @@ export interface FoodEntry {
   /** Set when it came from the built-in food list. */
   foodId?: string;
   grams?: number;
+  /** Kept with foods from the large list, which is not loaded everywhere. */
+  allergens?: Allergen[];
 }
 
 /** A food as logged, without the day and meal it was logged in. */
@@ -639,6 +641,8 @@ export interface Food {
   allergens: Allergen[];
   /** Meals it suits. */
   meals: MealSlot[];
+  /** From the large list: diets and allergens were read from its name and ingredients, not checked by hand. */
+  unchecked?: true;
 }
 
 export interface PlannedFood {

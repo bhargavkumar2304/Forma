@@ -2,7 +2,7 @@
  * Example-day meal plan builder. Each dish is a template of real foods; portions are fitted to the
  * meal's share of the day with a small bounded least-squares solve, then rounded to kitchen amounts.
  */
-import { findFood, fitsRules, knownNames } from './foods';
+import { findFood, fitsRules, namesFood } from './foods';
 import { createRng, mixSeed } from './rng';
 import type { Rng } from './rng';
 import type { DietStyle, Food, FoodRules, Macros, MealPlan, MealSlot, PlannedFood, PlannedMeal } from './types';
@@ -314,13 +314,6 @@ const QUIET_SWAPS: ReadonlyArray<{ ids: string[]; named: RegExp | null }> = [
   { ids: ['milk-semi', 'soy-milk', 'oat-milk', 'almond-milk'], named: /milk/i },
   { ids: ['plant-protein', 'whey'], named: /whey/i },
 ];
-/** Whether a dish is named after this food, in English or Hindi: matar paneer needs its peas. */
-const mentions = (title: string, food: Food): boolean => {
-  const words = knownNames(food).replace(/\b(cooked|raw|green|baked|boiled|frozen|mixed)\b/g, '').split(/[^a-z]+/).filter((w) => w.length > 2);
-  const inTitle = title.toLowerCase();
-  return words.some((w) => inTitle.includes(w.replace(/s$/, '')));
-};
-
 /** The dish made safe for these rules, or null when what makes it that dish is not allowed. */
 function adapt(t: MealTemplate, rules: FoodRules): MealTemplate | null {
   const ok = (id: string): boolean => fitsRules(mustFind(id), rules);
@@ -336,7 +329,7 @@ function adapt(t: MealTemplate, rules: FoodRules): MealTemplate | null {
     flex.push({ foodId: next, grams: item.grams });
   }
   const fixed = t.fixed.filter((i) => ok(i.foodId));
-  if (t.fixed.some((i) => !ok(i.foodId) && mentions(t.title, mustFind(i.foodId)))) return null;
+  if (t.fixed.some((i) => !ok(i.foodId) && namesFood(t.title, mustFind(i.foodId)))) return null;
   return flex.length + fixed.length < 2 ? null : { ...t, flex, fixed };
 }
 

@@ -326,7 +326,7 @@ export const fitsRules = (food: Food, rules: FoodRules): boolean => food.diets.i
 
 /** Other names people type, mostly Hindi. */
 const ALIASES: Record<string, string> = {
-  curd: 'yogurt', 'hung-curd': 'chakka dahi yogurt', egg: 'anda', 'egg-whites': 'anda', omelette: 'anda', okra: 'bhindi lady finger', eggplant: 'baingan brinjal', spinach: 'palak', peas: 'matar',
+  curd: 'dahi yogurt', 'hung-curd': 'chakka dahi yogurt', egg: 'anda', 'egg-whites': 'anda', omelette: 'anda', okra: 'bhindi lady finger', eggplant: 'baingan brinjal', spinach: 'palak', peas: 'matar',
   cauliflower: 'gobi phool', cabbage: 'patta gobi', 'potato-boiled': 'aloo', 'sweet-potato': 'shakarkandi', onion: 'pyaz', tomato: 'tamatar', cucumber: 'kheera', carrot: 'gajar', 'bell-pepper': 'capsicum shimla mirch',
   mushrooms: 'khumb', 'white-rice': 'chawal', 'basmati-rice': 'chawal', 'dal-rice': 'dal chawal', 'jeera-rice': 'chawal', 'chicken-curry-rice': 'chawal', 'kidney-beans': 'rajma', 'chickpeas-cooked': 'chole kabuli chana', 'chana-masala': 'chole',
   'lentils-cooked': 'masoor dal', 'soy-chunks': 'soya nutri nuggets meal maker', 'soya-chunk-curry': 'soy nutri meal maker', peanuts: 'moongfali groundnut', almonds: 'badam', cashews: 'kaju', walnuts: 'akhrot', dates: 'khajur', raisins: 'kishmish',
@@ -336,6 +336,16 @@ const ALIASES: Record<string, string> = {
 
 /** The food's name plus the other names people use for it, lower case. */
 export const knownNames = (food: Food): string => `${food.name} ${ALIASES[food.id] ?? ''}`.toLowerCase();
+
+/** Whether a dish is named after this food, in English or Hindi: matar paneer needs its peas. */
+export function namesFood(title: string, food: Food): boolean {
+  const words = knownNames(food)
+    .replace(/\b(cooked|raw|green|baked|boiled|frozen|mixed|white|brown|black|whole|lean|low|fat|firm|plain|canned|dried|dry|roasted|fresh|water|oil|drained|sliced|style|with|and|sweet)\b/g, '')
+    .split(/[^a-z]+/)
+    .filter((w) => w.length > 2);
+  const inTitle = title.toLowerCase();
+  return words.some((w) => inTitle.includes(w.replace(/s$/, '')));
+}
 
 /** Every query word must appear in the name or in another common name for it. Exact matches first, then prefix matches, then the rest. */
 export function searchFoods(query: string, diet?: DietStyle, limit = 20): Food[] {
