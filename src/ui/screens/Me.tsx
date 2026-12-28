@@ -33,6 +33,7 @@ export function Me() {
   const { plan, body } = snap;
   const profile = plan.profile;
   const archetype = engine.findArchetype(profile.sex, plan.goal.archetype)?.name ?? 'Custom';
+  const remindersOn = engine.reminderKinds(data).filter((k) => data.settings.reminders.times[k].on).length;
   const close = (): void => setConfirm(null);
 
   const download = (): void => {
@@ -89,7 +90,7 @@ export function Me() {
         </div>
       </Panel>
 
-      <SectionTitle>Food</SectionTitle>
+      <SectionTitle>Food and reminders</SectionTitle>
       <Panel>
         <a className={kit.listRow} href={href('diet')} data-testid="open-diet">
           <span className={kit.grow}>
@@ -99,6 +100,15 @@ export function Me() {
             <span className="t-small">
               {engine.DIET_INFO[profile.diet].label} · {profile.allergies === undefined ? 'allergies not set' : profile.allergies.length === 0 ? 'no allergies' : `no ${profile.allergies.map((a) => engine.allergenLabel(a).toLowerCase()).join(', ')}`}
             </span>
+          </span>
+          <ChevronRight size={16} aria-hidden />
+        </a>
+        <a className={kit.listRow} href={href('reminders')} data-testid="open-reminders">
+          <span className={kit.grow}>
+            <span className={kit.hi} style={{ display: 'block' }}>
+              Reminders
+            </span>
+            <span className="t-small">{remindersOn === 0 ? 'Off. Meals, workouts and weigh-ins' : `${remindersOn} on`}</span>
           </span>
           <ChevronRight size={16} aria-hidden />
         </a>

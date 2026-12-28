@@ -296,3 +296,18 @@ test('someone never asked about allergies is asked on the Food screen', async ({
   await page.goBack();
   await expect(page.locator(id('allergy-prompt'))).toHaveCount(0);
 });
+
+test('reminders can be switched on and timed', async ({ page }) => {
+  const problems = watchErrors(page);
+  await page.goto('/?demo=1#/me');
+  await page.click(id('open-reminders'));
+  await page.click(id('reminder-lunch'));
+  await page.fill(id('time-lunch'), '12:45');
+  await page.click(id('reminder-weighIn'));
+  await page.getByRole('radio', { name: 'Every day' }).click();
+  const saved = await page.evaluate(() => (window as unknown as { __forma: { get: () => { settings: { reminders: unknown } } } }).__forma.get().settings.reminders);
+  expect(saved).toMatchObject({ weighInDaily: true, times: { lunch: { on: true, time: '12:45' }, dinner: { on: false } } });
+  await page.goBack();
+  await expect(page.locator(id('open-reminders'))).toContainText('2 on');
+  expect(problems).toEqual([]);
+});

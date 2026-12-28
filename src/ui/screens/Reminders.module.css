@@ -1,0 +1,19 @@
+.reminder {
+  border-bottom: 1px solid var(--line);
+}
+.reminder:last-child {
+  border-bottom: 0;
+}
+.switch {
+  border-bottom: 0;
+}
+.time {
+  display: grid;
+  grid-template-columns: 1fr 150px;
+  align-items: center;
+  gap: var(--s-3);
+  padding-bottom: var(--s-3);
+}
+.often {
+  padding: var(--s-3) 0 var(--s-1);
+}

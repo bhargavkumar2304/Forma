@@ -35,6 +35,7 @@ The same code ships as a native app on both platforms through [Capacitor](https:
 
 - your data is saved as a file in the app's private storage (and included in the phone's own backup), not in browser storage;
 - the Android back button and back gesture close sheets, step back through set-up, ask before leaving a workout, and only then leave the app;
+- reminders for meals, workouts and weigh-ins arrive as notifications at the times you choose, without internet, and skip what is already logged;
 - haptics, keep-screen-awake and the launch screen use the native APIs;
 - "Export backup" opens the system share sheet.
 

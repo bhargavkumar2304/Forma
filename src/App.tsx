@@ -13,6 +13,7 @@ import { Onboarding } from '@/ui/screens/Onboarding';
 import { Plan } from '@/ui/screens/Plan';
 import { Progress } from '@/ui/screens/Progress';
 import { Diet } from '@/ui/screens/Diet';
+import { Reminders } from '@/ui/screens/Reminders';
 import { Science } from '@/ui/screens/Science';
 import { Today } from '@/ui/screens/Today';
 import { Workout } from '@/ui/screens/Workout';
@@ -84,6 +85,9 @@ export function App() {
       break;
     case 'diet':
       screen = <Diet />;
+      break;
+    case 'reminders':
+      screen = <Reminders />;
       break;
     case 'library':
       screen = <Library />;
