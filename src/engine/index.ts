@@ -19,6 +19,7 @@ export * from './actions';
 export * from './simulate';
 export * from './allergens';
 export * from './foods';
+export * from './foodtext';
 export * from './meals';
 export * from './mymeals';
 export * from './reminders';
