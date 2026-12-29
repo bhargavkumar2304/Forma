@@ -601,6 +601,12 @@ export interface SavedMeal {
   items: MealItem[];
 }
 
+/** A packet typed in from its label. Numbers are per 100 g. */
+export interface MyProduct extends Macros {
+  name: string;
+  servingG: number;
+}
+
 /** The daily targets in force on a given day, kept with the day so that later plan changes never re-score the past. */
 export interface DayTargets {
   kcal: number;
@@ -849,6 +855,8 @@ export interface AppState {
   /** Food, water, steps and sleep by day. */
   days: Record<IsoDate, DayLog>;
   savedMeals: SavedMeal[];
+  /** Packets the food list does not know, by barcode without zeros in front. */
+  products: Record<string, MyProduct>;
   activeWorkout: ActiveWorkout | null;
   /** Index into plan.program.rotation of the next session to do. */
   rotationIndex: number;

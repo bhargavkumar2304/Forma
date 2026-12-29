@@ -87,7 +87,7 @@ function sanitize(raw: unknown): AppState | null {
   if (s.plan) s.plan = { ...s.plan, roadmap: { ...s.plan.roadmap, phases: s.plan.roadmap.phases.map((p) => ({ ...p, title: plainTitle(p.title) })) } };
   const reminders = { ...base.settings.reminders, ...s.settings?.reminders, times: { ...base.settings.reminders.times, ...s.settings?.reminders?.times } };
   // Unknown or missing fields fall back to defaults, so older saves keep loading.
-  return { ...base, ...s, schemaVersion: engine.SCHEMA_VERSION, game: { ...base.game, ...s.game }, savedMeals: Array.isArray(s.savedMeals) ? s.savedMeals : [], settings: { ...base.settings, ...s.settings, reminders } } as AppState;
+  return { ...base, ...s, schemaVersion: engine.SCHEMA_VERSION, game: { ...base.game, ...s.game }, savedMeals: Array.isArray(s.savedMeals) ? s.savedMeals : [], products: s.products && typeof s.products === 'object' ? s.products : {}, settings: { ...base.settings, ...s.settings, reminders } } as AppState;
 }
 
 /** Reads saved data (or a demo / fresh session when the URL asks for one). Call once at start-up. */
@@ -210,6 +210,7 @@ export const actions = {
   },
   saveMeal: (name: string, items: MealItem[]): void => apply((s) => engine.saveMeal(s, { id: uid(), name, items })),
   deleteMeal: (id: string): void => apply((s) => engine.deleteMeal(s, id)),
+  saveProduct: (code: string, product: engine.MyProduct): void => apply((s) => engine.saveProduct(s, code, product)),
   updateFoodRules: (patch: Parameters<typeof engine.updateFoodRules>[1]): void => apply((s) => engine.updateFoodRules(s, patch)),
   updateSettings: (patch: Partial<Settings>): void => apply((s) => engine.updateSettings(s, patch)),
 };
