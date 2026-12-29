@@ -90,7 +90,7 @@ export function Me() {
         </div>
       </Panel>
 
-      <SectionTitle>Food and reminders</SectionTitle>
+      <SectionTitle>Food, reminders and phone data</SectionTitle>
       <Panel>
         <a className={kit.listRow} href={href('diet')} data-testid="open-diet">
           <span className={kit.grow}>
@@ -109,6 +109,15 @@ export function Me() {
               Reminders
             </span>
             <span className="t-small">{remindersOn === 0 ? 'Off. Meals, workouts and weigh-ins' : `${remindersOn} on`}</span>
+          </span>
+          <ChevronRight size={16} aria-hidden />
+        </a>
+        <a className={kit.listRow} href={href('health')} data-testid="open-health">
+          <span className={kit.grow}>
+            <span className={kit.hi} style={{ display: 'block' }}>
+              Steps and sleep
+            </span>
+            <span className="t-small">{data.settings.phoneHealth ? 'Filled in from your phone' : 'Typed in by hand'}</span>
           </span>
           <ChevronRight size={16} aria-hidden />
         </a>

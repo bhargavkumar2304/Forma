@@ -3,6 +3,8 @@ import { useMemo, useState } from 'react';
 import * as engine from '@/engine';
 import type { CheckIn } from '@/engine';
 import { PHASE_COLOR, useData, useSnapshot, useToday, useUnits } from '@/state/selectors';
+import { isNative } from '@/native';
+import { syncHealth } from '@/state/health';
 import { actions, toast } from '@/state/store';
 import { BodyFigure } from '../figure/BodyFigure';
 import { Bar, Button, Dim, LinkButton, Note, NumberInput, Panel, Ring, Screen, SectionTitle, Sheet, Stat, Stepper, Tag, cx, kit } from '../kit/kit';
@@ -355,10 +357,16 @@ function QuickSheets({ sheet, onClose }: { sheet: null | 'weight' | 'steps' | 'w
   const snap = useSnapshot();
   const day = engine.dayOf(data, today);
   const [weight, setWeight] = useState<number | null>(null);
-  const [steps, setSteps] = useState<number | null>(null);
+  // Not touched, or emptied: an emptied field lets the phone fill it in again.
+  const [steps, setSteps] = useState<number | null | undefined>();
   const [sleep, setSleep] = useState(7.5);
   if (!snap) return null;
   const shownWeight = weight ?? engine.weightValue(snap.body.weightKg, units, 1);
+  const automatic = isNative && !data.settings.phoneHealth && (
+    <Button block variant="quiet" onClick={() => navigate('health')}>
+      Fill this in automatically
+    </Button>
+  );
   const cup = units === 'imperial' ? engine.flOzToMl(8) : 250;
   return (
     <>
@@ -381,21 +389,25 @@ function QuickSheets({ sheet, onClose }: { sheet: null | 'weight' | 'steps' | 'w
         </Button>
       </Sheet>
       <Sheet open={sheet === 'steps'} onClose={onClose} eyebrow="Movement" title="Steps today" testId="sheet-steps">
-        <p className="t-small">Copy the number from your phone or watch. Target: {snap.plan.habits.stepsPerDay.toLocaleString('en-US')}.</p>
-        <NumberInput value={steps ?? day.steps} onChange={setSteps} unit="steps" min={0} max={100000} label="Steps" placeholder="e.g. 8400" testId="steps-input" />
+        <p className="t-small">
+          {day.auto?.steps ? 'From your phone. Type a number only if this one is wrong.' : 'Copy the number from your phone or watch.'} Target: {snap.plan.habits.stepsPerDay.toLocaleString('en-US')}.
+        </p>
+        <NumberInput value={steps === undefined ? day.steps : steps} onChange={setSteps} unit="steps" min={0} max={100000} label="Steps" placeholder="e.g. 8400" testId="steps-input" />
         <Button
           variant="primary"
           block
           size="lg"
           data-testid="save-steps"
           onClick={() => {
-            actions.setDay(today, { steps: steps ?? day.steps });
-            setSteps(null);
+            if (steps !== undefined) actions.setDay(today, { steps });
+            if (steps === null) void syncHealth();
+            setSteps(undefined);
             onClose();
           }}
         >
           Save
         </Button>
+        {automatic}
       </Sheet>
       <Sheet open={sheet === 'water'} onClose={onClose} eyebrow="Hydration" title="Water today" testId="sheet-water">
         <Stat label="So far" value={engine.formatVolume(day.waterMl, units)} sub={`Target ${engine.formatVolume(snap.plan.habits.waterMl, units)}`} />
@@ -411,18 +423,34 @@ function QuickSheets({ sheet, onClose }: { sheet: null | 'weight' | 'steps' | 'w
         </div>
       </Sheet>
       <Sheet open={sheet === 'sleep'} onClose={onClose} eyebrow="Recovery" title="Last night’s sleep" testId="sheet-sleep">
+        {day.auto?.sleepHours && <p className="t-small">From your phone. Change it only if it is wrong.</p>}
         <Stepper label="hours of sleep" value={day.sleepHours ?? sleep} onChange={(v) => (day.sleepHours === null ? setSleep(v) : actions.setDay(today, { sleepHours: v }))} step={0.5} decimals={1} min={0} max={14} unit="h" />
         <Button
           variant="primary"
           block
           size="lg"
           onClick={() => {
-            actions.setDay(today, { sleepHours: day.sleepHours ?? sleep });
+            if (day.sleepHours === null) actions.setDay(today, { sleepHours: sleep });
             onClose();
           }}
         >
           Save
         </Button>
+        {day.sleepHours !== null && !day.auto?.sleepHours && (
+          <Button
+            block
+            variant="quiet"
+            data-testid="clear-sleep"
+            onClick={() => {
+              actions.setDay(today, { sleepHours: null });
+              void syncHealth();
+              onClose();
+            }}
+          >
+            {data.settings.phoneHealth ? 'Use my phone’s number' : 'Clear'}
+          </Button>
+        )}
+        {automatic}
       </Sheet>
     </>
   );

@@ -352,6 +352,26 @@ test('reminders can be switched on and timed', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
+test('steps: a typed number is saved, and an emptied one is not zero', async ({ page }) => {
+  const problems = watchErrors(page);
+  await page.goto('/?demo=1#/today');
+  await page.click(id('habit-steps'));
+  await page.fill(id('steps-input'), '8400');
+  await page.click(id('save-steps'));
+  await expect(page.locator(id('habit-steps'))).toContainText('8.4k');
+  await page.click(id('habit-steps'));
+  await page.fill(id('steps-input'), '');
+  await page.click(id('save-steps'));
+  await expect(page.locator(id('habit-steps'))).toContainText('–');
+  await page.goto('/?demo=1#/me');
+  await page.click(id('open-health'));
+  await expect(page.locator(id('screen-health'))).toContainText('works only in the FORMA app');
+  await expect(page.locator(id('health-days'))).toContainText('steps');
+  await page.click(id('health-switch'));
+  await expect(page.locator(id('health-switch'))).toHaveAttribute('aria-checked', 'true');
+  expect(problems).toEqual([]);
+});
+
 test('the large food list finds, warns, logs and remembers', async ({ page }) => {
   const problems = watchErrors(page);
   await page.goto('/?demo=1#/fuel');
