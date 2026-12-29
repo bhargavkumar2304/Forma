@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { avoidedFood, buildCatalog, foodFromEntry, foodOf, itemsFit, searchCatalog, soundKey } from './catalog';
+import { avoidedFood, buildCatalog, findBarcode, foodFromEntry, foodOf, isBarcode, itemsFit, searchCatalog, soundKey } from './catalog';
 import { FOODS } from './foods';
 import { ALLERGEN_LETTER } from './foodtext';
 import type { Allergen, FoodRules, MealItem } from './types';
@@ -66,6 +66,22 @@ describe('searching it', () => {
     expect(soundKey('paneer')).toBe(soundKey('panir'));
     expect(soundKey('puri')).toBe(soundKey('poori'));
     expect(soundKey('bhindi')).toBe(soundKey('bindi'));
+  });
+});
+
+describe('barcodes', () => {
+  it('find the product, with or without zeros in front', () => {
+    expect(findBarcode(catalog, '8901058850680')?.name).toMatch(/Maggi/);
+    expect(findBarcode(catalog, '08901058850680')).toBe(findBarcode(catalog, '8901058850680'));
+    expect(findBarcode(catalog, '4006381333931')).toBeUndefined();
+  });
+  it('of another pack size find the same product', () => {
+    expect(findBarcode(catalog, '8901058004144')).toBe(findBarcode(catalog, '8901058850680'));
+    expect(catalog.byCode.size).toBeGreaterThan(10_000);
+  });
+  it('are told apart from other numbers', () => {
+    for (const good of ['8901058850680', '54491496', '036000291452', '08901058850680']) expect(isBarcode(good), good).toBe(true);
+    for (const bad of ['8901058850681', '890105885068', '12345', '', '0000000000000', 'maggi']) expect(isBarcode(bad), bad).toBe(false);
   });
 });
 

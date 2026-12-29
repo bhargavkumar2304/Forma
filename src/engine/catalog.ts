@@ -23,6 +23,8 @@ export interface Catalog {
   /** Word → the entries (by position) that hold it. */
   index: ReadonlyMap<string, number[]>;
   byId: ReadonlyMap<string, Food>;
+  /** Barcode (see `barcodeKey`) → packaged product. */
+  byCode: ReadonlyMap<string, Food>;
   /** Every word in the list by its sound-alike spelling. */
   spellings: Map<string, Set<string>>;
 }
@@ -107,16 +109,28 @@ function parseIndian(lines: readonly string[]): Entry[] {
   });
 }
 
-/** One line per food: id|name|brand|kcal|protein|carbs|fat|fibre|serving|grams|allergen letters|diet letter. Written by scripts/build-food-data.mjs. */
+/** A barcode as it is compared: some lists and scanners add zeros in front, others drop them. */
+export const barcodeKey = (code: string): string => code.replace(/\D/g, '').replace(/^0+/, '');
+
+/** Whether these digits can be a product barcode: a possible length, and a last digit that fits the others. */
+export function isBarcode(code: string): boolean {
+  if (!/^(\d{8}|\d{12,14})$/.test(code) || /^0+$/.test(code)) return false;
+  return [...code.padStart(14, '0')].reduce((n, d, i) => n + Number(d) * (i % 2 === 0 ? 3 : 1), 0) % 10 === 0;
+}
+
+export const findBarcode = (catalog: Catalog, code: string): Food | undefined => catalog.byCode.get(barcodeKey(code));
+
+/** One line per food: id|name|brand|kcal|protein|carbs|fat|fibre|serving|grams|allergen letters|diet letter|other barcodes. Written by scripts/build-food-data.mjs. */
 const RANK: Record<string, number> = { u: 8, p: 10, s: 16 };
-function parseTable(lines: readonly string[]): Entry[] {
+function parseTable(lines: readonly string[], codes: Map<string, Food>): Entry[] {
   return lines.flatMap((line) => {
     if (!line || line.startsWith('#')) return [];
-    const [id = '', name = '', brand = '', kcal, proteinG, carbsG, fatG, fiberG, label = '', grams, letters = '', diet = ''] = line.split('|');
+    const [id = '', name = '', brand = '', kcal, proteinG, carbsG, fatG, fiberG, label = '', grams, letters = '', diet = '', also = ''] = line.split('|');
     const allergens = fromLetters(letters);
     const g = Number(grams) || 100;
     const shown = brand ? `${name} (${brand})` : name;
     const food: Food = { id, name: shown, group: 'mixed', kcal: Number(kcal), proteinG: Number(proteinG), carbsG: Number(carbsG), fatG: Number(fatG), fiberG: Number(fiberG), serving: { label: label ? `${label} (${g} g)` : `${g} g`, grams: g }, diets: DIET_CODES[diet] ?? DIET_CODES['m']!, allergens, meals: [], unchecked: true };
+    if (id[0] === 'p') for (const code of [id.slice(1), ...also.split(' ')]) if (code) codes.set(barcodeKey(code), food);
     return [entry(food, shown, RANK[id[0] ?? ''] ?? 16)];
   });
 }
@@ -139,6 +153,7 @@ export function* catalogSteps(indian = '', table = ''): Generator<void, Catalog>
   const index = new Map<string, number[]>();
   const spellings = new Map<string, Set<string>>();
   const byId = new Map<string, Food>();
+  const byCode = new Map<string, Food>();
   const taken = new Set<string>();
   const add = (e: Entry): void => {
     // The first of several foods with one name wins: hand-checked before written before table.
@@ -160,14 +175,14 @@ export function* catalogSteps(indian = '', table = ''): Generator<void, Catalog>
     }
   };
   for (const f of FOODS) add(entry(f, `${f.name} ${knownNames(f)}`, 0));
-  for (const [text, parse] of [[indian, parseIndian], [table, parseTable]] as const) {
+  for (const [text, parse] of [[indian, parseIndian], [table, (part: readonly string[]) => parseTable(part, byCode)]] as const) {
     const lines = text.split('\n');
     for (let from = 0; from < lines.length; from += SLICE) {
       yield;
       parse(lines.slice(from, from + SLICE)).forEach(add);
     }
   }
-  return { entries, index, byId, spellings };
+  return { entries, index, byId, byCode, spellings };
 }
 
 /** The same in one go. Without the data files it holds the hand-checked foods only. */

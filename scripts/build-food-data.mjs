@@ -48,7 +48,7 @@ const dietCode = (text, allergens) => {
   return d.includes('jain') ? letter.toUpperCase() : letter;
 };
 const letters = (allergens) => allergens.map((a) => ALLERGEN_LETTER[a]).join('');
-const line = (f) => [f.id, tidy(f.name), tidy(f.brand ?? ''), Math.round(f.kcal), n1(f.p), n1(f.c), n1(f.f), n1(f.fib), tidy(f.label ?? ''), Math.round(f.grams || 100), letters(f.allergens), dietCode(f.dietText, f.allergens)].join('|');
+const line = (f) => [f.id, tidy(f.name), tidy(f.brand ?? ''), Math.round(f.kcal), n1(f.p), n1(f.c), n1(f.f), n1(f.fib), tidy(f.label ?? ''), Math.round(f.grams || 100), letters(f.allergens), dietCode(f.dietText, f.allergens), ...(f.also?.length ? [f.also.join(' ')] : [])].join('|');
 
 const FIELD = { 208: 'kcal', 1008: 'kcal', 203: 'p', 1003: 'p', 205: 'c', 1005: 'c', 204: 'f', 1004: 'f', 291: 'fib', 1079: 'fib' };
 function nutrients(folder) {
@@ -124,6 +124,9 @@ const nice = (raw) => {
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 const packaged = [];
+/** Name and brand → the product kept for it, so that other pack sizes can lend it their barcodes. */
+const kept = new Map();
+let aliases = 0;
 let rejected = 0;
 const drop = () => void rejected++;
 for (const text of readFileSync(products, 'utf8').split('\n').filter(Boolean)) {
@@ -139,13 +142,22 @@ for (const text of readFileSync(products, 'utf8').split('\n').filter(Boolean)) {
   if (/\b(ghee|oil)$/i.test(name) && kcal < 700) { drop(); continue; }
   let brand = nice((r.brands ?? '').split(',')[0]);
   if (name.toLowerCase().includes(brand.toLowerCase()) || !/[a-z]/i.test(brand)) brand = '';
-  if (!fresh(`${name} ${brand}`)) { drop(); continue; }
+  const key = `${name} ${brand}`.toLowerCase();
+  if (!fresh(`${name} ${brand}`)) {
+    // The same product in another size has another barcode, but only if the label agrees.
+    const same = kept.get(key);
+    if (same && Math.abs(same.kcal - kcal) <= Math.max(10, kcal * 0.08) && Math.abs(same.p - p) <= 2 && Math.abs(same.c - c) <= 4 && Math.abs(same.f - f) <= 3) same.also.push(r.code), aliases++;
+    else drop();
+    continue;
+  }
   const tags = `${r.allergens ?? ''},${r.traces_tags ?? r.traces ?? ''}`.split(',').flatMap((t) => TAG[t.replace(/^\s*en:/, '').trim()] ?? []);
   const all = `${name}; ${brand}; ${(r.categories_en ?? '').replace(/,/g, '; ')}; ${r.ingredients_text ?? ''}`;
   const serving = Number(r.serving_quantity);
-  packaged.push({ id: `p${r.code}`, name, brand, kcal, p, c, f, fib: Number.isFinite(fib) && fib >= 0 && fib <= 100 ? fib : 0, label: serving >= 1 && serving <= 700 ? '1 serving' : '', grams: serving >= 1 && serving <= 700 ? serving : 100, allergens: [...new Set([...tags, ...allergensInText(all)])], dietText: all });
+  const product = { id: `p${r.code}`, also: [], name, brand, kcal, p, c, f, fib: Number.isFinite(fib) && fib >= 0 && fib <= 100 ? fib : 0, label: serving >= 1 && serving <= 700 ? '1 serving' : '', grams: serving >= 1 && serving <= 700 ? serving : 100, allergens: [...new Set([...tags, ...allergensInText(all)])], dietText: all };
+  kept.set(key, product);
+  packaged.push(product);
 }
 
-const out = ['# id|name|brand|kcal|protein|carbs|fat|fibre|serving|grams|allergens|diet. Per 100 g. Written by scripts/build-food-data.mjs; sources and licences in README.md.', ...[...dishes, ...packaged, ...basics].map(line)].join('\n');
+const out = ['# id|name|brand|kcal|protein|carbs|fat|fibre|serving|grams|allergens|diet|other barcodes. Per 100 g. Written by scripts/build-food-data.mjs; sources and licences in README.md.', ...[...dishes, ...packaged, ...basics].map(line)].join('\n');
 writeFileSync(new URL('../src/data/foods.txt', import.meta.url), `${out}\n`);
-console.log({ dishes: dishes.length, basics: basics.length, packaged: packaged.length, rejected, KB: Math.round(out.length / 1024) });
+console.log({ dishes: dishes.length, basics: basics.length, packaged: packaged.length, aliases, rejected, KB: Math.round(out.length / 1024) });
