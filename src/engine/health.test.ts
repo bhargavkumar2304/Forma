@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyHealth, dayOf, emptyState, setDay } from './actions';
+import { applyHealth, dayOf, emptyState, setDay, takeMeasured } from './actions';
 import { goalFromArchetype } from './body';
 import { addDays } from './dates';
 import { sleepByDay } from './health';
@@ -26,6 +26,14 @@ describe('steps and sleep from the phone', () => {
     expect(dayOf(s, TODAY)).toMatchObject({ steps: 9000, sleepHours: 7.5 });
     s = applyHealth(setDay(s, TODAY, { steps: null }, TODAY), [{ date: TODAY, steps: 2600 }], TODAY);
     expect(dayOf(s, TODAY).steps).toBe(2600);
+  });
+  it('can take the place of a typed number when asked, on past days too', () => {
+    const day = addDays(TODAY, -2);
+    const typed = setDay(base, day, { sleepHours: 7, steps: 100 }, TODAY);
+    expect(takeMeasured(typed, 'sleepHours', { date: day }, TODAY)).toBe(typed);
+    const s = takeMeasured(typed, 'sleepHours', { date: day, sleepHours: 6.4, steps: 5000 }, TODAY);
+    expect(dayOf(s, day)).toMatchObject({ sleepHours: 6.4, steps: 100, auto: { sleepHours: true } });
+    expect(dayOf(applyHealth(s, [{ date: day, sleepHours: 6.6 }], TODAY), day).sleepHours).toBe(6.6);
   });
   it('survive logging water', () => {
     const s = setDay(applyHealth(base, [{ date: TODAY, steps: 2000 }], TODAY), TODAY, { waterMl: 250 }, TODAY);

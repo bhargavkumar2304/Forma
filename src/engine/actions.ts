@@ -256,6 +256,14 @@ export function applyHealth(state: AppState, measured: readonly HealthDay[], tod
   return next === state ? state : settle(next, today).state;
 }
 
+/** Swaps a typed number for the one the phone measured. Does nothing when the phone has none. */
+export function takeMeasured(state: AppState, field: 'steps' | 'sleepHours', measured: HealthDay, today: IsoDate): AppState {
+  if (!measured[field]) return state;
+  const cleared = withDay(state, measured.date, (d) => ({ ...d, [field]: null }));
+  const next = applyHealth(cleared, [{ date: measured.date, [field]: measured[field] }], today);
+  return next === cleared ? state : next;
+}
+
 // ───────────────────────────────────────────────────────────── check-ins
 
 /** Runs the weekly review and applies its outcome to the plan. */
