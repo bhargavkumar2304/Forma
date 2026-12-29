@@ -108,9 +108,17 @@ export function Diet() {
   );
 }
 
-/** "Contains milk, peanut" for a food the person should not have, or null. */
+/** "Contains or may contain milk, peanut" for a food the person should not have, or null. */
 export function foodWarning(food: engine.Food, rules: engine.FoodRules): string | null {
   const hits = food.allergens.filter((a) => rules.allergies.includes(a)).map((a) => engine.allergenLabel(a).toLowerCase());
   if (hits.length > 0) return `Contains or may contain ${hits.join(', ')}`;
-  return rules.avoidFoods.includes(food.id) ? 'On your leave-out list' : null;
+  const avoided = engine.avoidedFood(food, rules);
+  if (!avoided) return null;
+  return avoided.id === food.id ? 'On your leave-out list' : `May contain ${(avoided.name.split(/[,(]/)[0] ?? avoided.name).trim().toLowerCase()}, which you leave out`;
+}
+
+/** Quieter remarks: a food outside the diet, or one whose allergens nobody has checked. */
+export function foodRemark(food: engine.Food, rules: engine.FoodRules): string | null {
+  if (!food.diets.includes(rules.diet)) return `Not in your diet: ${engine.DIET_INFO[rules.diet].label.toLowerCase()}`;
+  return food.unchecked && rules.allergies.length > 0 && !foodWarning(food, rules) ? 'Not checked for your allergies' : null;
 }

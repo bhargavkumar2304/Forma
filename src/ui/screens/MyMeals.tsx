@@ -20,8 +20,8 @@ export const plannedItems = (meal: PlannedMeal): MealItem[] => meal.items.map((i
 /** The first allergy or leave-out warning among a meal's foods. */
 export function mealWarning(items: readonly MealItem[], rules: FoodRules): string | null {
   for (const i of items) {
-    const food = i.foodId ? engine.findFood(i.foodId) : undefined;
-    const warning = food && foodWarning(food, rules);
+    const food = engine.foodOf(i);
+    const warning = foodWarning(food, rules);
     if (warning) return `${food.name}: ${warning.charAt(0).toLowerCase()}${warning.slice(1)}`;
   }
   return null;

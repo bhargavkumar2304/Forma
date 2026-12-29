@@ -1,12 +1,13 @@
 import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, Info, Lightbulb, PenLine, Plus, RefreshCw, Shuffle, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import * as engine from '@/engine';
-import type { AppState, DayLog, Food, FoodEntry, IsoDate, MealItem, MealPlan, MealSlot, Plan, SavedMeal } from '@/engine';
+import type { AppState, Catalog, DayLog, Food, FoodEntry, IsoDate, MealItem, MealPlan, MealSlot, Plan, SavedMeal } from '@/engine';
+import { useCatalog } from '@/state/catalog';
 import { useData, useToday, useUnits } from '@/state/selectors';
 import { actions, toast } from '@/state/store';
 import { Bar, Button, Dim, Empty, Field, IconButton, LinkButton, Note, NumberInput, Panel, Ring, Screen, Segmented, Sheet, Stepper, TextInput, cx, kit } from '../kit/kit';
 import { navigate, useRoute } from '../router';
-import { foodWarning } from './Diet';
+import { foodRemark, foodWarning } from './Diet';
 import { EatNowSheet, ItemList, RepeatDay, RepeatMeal, SLOT_NAME, SaveMealSheet, SavedMealRow, SavedMealView, logItems, plannedItems } from './MyMeals';
 import s from './Fuel.module.css';
 
@@ -43,6 +44,9 @@ export function Fuel() {
   useEffect(() => {
     if (ideas) setPicked(null);
   }, [ideas]);
+
+  // Starts loading here, so the list is there by the time someone types.
+  const { catalog, ready } = useCatalog();
 
   const { plan } = data;
   if (!plan) return null;
@@ -96,7 +100,7 @@ export function Fuel() {
       <Water plan={plan} day={day} />
 
       {ideas && <EatNowSheet data={data} plan={plan} today={today} onClose={closeIdeas} />}
-      {adding !== null && <AddFoodSheet data={data} plan={plan} date={date} meal={adding} onClose={closeAdd} />}
+      {adding !== null && <AddFoodSheet catalog={catalog} ready={ready} data={data} plan={plan} date={date} meal={adding} onClose={closeAdd} />}
 
       <Sheet open={why} onClose={closeWhy} eyebrow="Your targets" title="Why these numbers" testId="sheet-why">
         {plan.explanations
@@ -235,9 +239,12 @@ function recentFoods(data: AppState, today: IsoDate): Food[] {
     .filter((d) => d.date >= from && d.date <= today)
     .sort((a, b) => b.date.localeCompare(a.date))
     .flatMap((d) => [...d.foods].reverse());
-  const ids = [...new Set(entries.flatMap((f) => (f.foodId ? [f.foodId] : [])))].slice(0, 8);
-  return ids.flatMap((id) => engine.findFood(id) ?? []);
+  const seen = new Set<string>();
+  return entries.flatMap((f) => (f.foodId && !seen.has(f.foodId) && seen.add(f.foodId) ? (engine.foodFromEntry(f) ?? []) : [])).slice(0, 8);
 }
+
+/** Search results shown at a time. */
+const PAGE = 25;
 
 interface Custom {
   name: string;
@@ -247,7 +254,7 @@ interface Custom {
   fatG: number | null;
 }
 
-function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: AppState; plan: Plan; date: IsoDate; meal: MealSlot; onClose: () => void }) {
+function AddFoodSheet({ catalog, ready, data, plan, date, meal: initialMeal, onClose }: { catalog: Catalog; ready: boolean; data: AppState; plan: Plan; date: IsoDate; meal: MealSlot; onClose: () => void }) {
   const today = useToday();
   const [query, setQuery] = useState('');
   const [food, setFood] = useState<Food | null>(null);
@@ -256,13 +263,15 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
   const [grams, setGrams] = useState(100);
   const [meal, setMeal] = useState<MealSlot>(initialMeal);
   const rules = engine.foodRules(plan.profile);
-  const { diet } = rules;
+  const [shown, setShown] = useState(PAGE);
+  const asked = useDeferredValue(query);
 
   const planned = slotsFor(plan);
   const options = (planned.includes(initialMeal) ? planned : [...planned, initialMeal]).map((slot) => ({ value: slot, label: SLOT_NAME[slot] }));
   const recent = useMemo(() => recentFoods(data, today), [data, today]);
   const starters = (rules.cuisine === 'indian' ? INDIAN_STARTERS : STARTERS).flatMap((id) => engine.findFood(id) ?? []).filter((f) => engine.fitsRules(f, rules) && !recent.includes(f));
-  const results = query.trim() ? engine.searchFoods(query, diet, 25) : [];
+  // One more than is shown, to know whether there is more.
+  const results = useMemo(() => engine.searchCatalog(catalog, asked, shown + 1), [catalog, asked, shown]);
 
   const save = (entry: Omit<FoodEntry, 'id' | 'time' | 'meal'>): void => {
     actions.addFood(date, { meal, ...entry });
@@ -297,6 +306,7 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
             <TriangleAlert size={13} aria-hidden /> {foodWarning(f, rules)}
           </span>
         )}
+        {foodRemark(f, rules) && <span className={s.remark}>{foodRemark(f, rules)}</span>}
       </span>
       <span className={s.kcal}>{num(engine.macrosForGrams(f, f.serving.grams).kcal)} kcal</span>
     </button>
@@ -319,6 +329,7 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
               {foodWarning(food, rules)}. Check the label or ask before you eat it.
             </Note>
           )}
+          {foodRemark(food, rules) && <Note icon={Info}>{foodRemark(food, rules)}.</Note>}
           <Stepper label="grams" value={grams} onChange={setGrams} step={10} min={1} max={2000} unit="g" testId="food-grams" />
           <div className={kit.grid3}>
             {(
@@ -333,7 +344,7 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
               </Button>
             ))}
           </div>
-          <p className="t-small">One serving: {food.serving.label}. Values are typical estimates.</p>
+          <p className="t-small">One serving: {food.serving.label}. Values are typical estimates{food.unchecked ? ' from a large public food list' : ''}.</p>
           <div className={s.readout} aria-live="polite">
             {(
               [
@@ -350,7 +361,7 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
             ))}
           </div>
           {mealPicker}
-          <Button variant="primary" size="lg" block onClick={() => save({ name: food.name, ...live, foodId: food.id, grams })} data-testid="save-food">
+          <Button variant="primary" size="lg" block onClick={() => save({ name: food.name, ...live, foodId: food.id, grams, ...(food.unchecked ? { allergens: food.allergens } : {}) })} data-testid="save-food">
             Add to log
           </Button>
         </>
@@ -396,7 +407,16 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
         </>
       ) : (
         <>
-          <TextInput value={query} onChange={setQuery} placeholder="Search foods" label="Search foods" testId="food-search" />
+          <TextInput
+            value={query}
+            onChange={(next) => {
+              setQuery(next);
+              setShown(PAGE);
+            }}
+            placeholder={ready ? `Search ${(Math.floor(catalog.entries.length / 1000) * 1000).toLocaleString('en-US')}+ foods` : 'Search foods'}
+            label="Search foods"
+            testId="food-search"
+          />
           <Button block icon={PenLine} onClick={() => setCustom({ name: query.trim(), kcal: null, proteinG: null, carbsG: null, fatG: null })} data-testid="custom-entry">
             Custom entry
           </Button>
@@ -410,9 +430,16 @@ function AddFoodSheet({ data, plan, date, meal: initialMeal, onClose }: { data: 
           )}
           {query.trim() ? (
             results.length > 0 ? (
-              <div>{results.map(row)}</div>
+              <div>
+                {results.slice(0, shown).map(row)}
+                {results.length > shown && (
+                  <Button block onClick={() => setShown(shown + PAGE)} data-testid="more-results">
+                    Show more
+                  </Button>
+                )}
+              </div>
             ) : myMeals.length > 0 ? null : (
-              <Empty title="No match">Try a shorter word, or add it as a custom entry.</Empty>
+              <Empty title={ready ? 'No match' : 'Loading the food list'}>{ready ? 'Try a shorter word, or tap “Custom entry” and copy the numbers from the packet.' : 'One moment.'}</Empty>
             )
           ) : (
             <>

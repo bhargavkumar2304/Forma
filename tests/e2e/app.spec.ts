@@ -351,3 +351,24 @@ test('reminders can be switched on and timed', async ({ page }) => {
   await expect(page.locator(id('open-reminders'))).toContainText('2 on');
   expect(problems).toEqual([]);
 });
+
+test('the large food list finds, warns, logs and remembers', async ({ page }) => {
+  const problems = watchErrors(page);
+  await page.goto('/?demo=1#/fuel');
+  await page.evaluate(() => (window as unknown as { __forma: { actions: { updateFoodRules: (p: object) => void } } }).__forma.actions.updateFoodRules({ diet: 'vegetarian', allergies: ['treeNut'] }));
+  await page.click(id('add-food'));
+  await expect(page.locator(id('food-search'))).toHaveAttribute('placeholder', /000\+ foods/);
+  await page.fill(id('food-search'), 'rasmalai');
+  await expect(page.locator(id('food-result-in-rasmalai'))).toContainText('Contains or may contain tree nuts');
+  await page.fill(id('food-search'), 'chicken');
+  await expect(page.locator(id('food-result-chicken-breast'))).toContainText('Not in your diet');
+  await page.click(id('more-results'));
+  expect(await page.locator('[data-testid^="food-result-"]').count()).toBeGreaterThan(25);
+  await page.fill(id('food-search'), 'karela sabji');
+  await page.click(id('food-result-in-karela-sabzi'));
+  await expect(page.locator(id('sheet-add-food'))).toContainText('Not checked for your allergies');
+  await page.click(id('save-food'));
+  await page.click(id('add-food'));
+  await expect(page.locator(id('food-result-in-karela-sabzi'))).toBeVisible(); // under "Recent"
+  expect(problems).toEqual([]);
+});
