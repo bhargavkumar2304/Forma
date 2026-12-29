@@ -40,6 +40,11 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Scanning barcodes and taking progress photos, inside the app. A phone without a camera can still install it. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
     <!-- Health data: FORMA only reads steps and sleep. The health plugin asks for everything it can do, so the rest is taken out again. -->
     <uses-permission android:name="android.permission.health.READ_STEPS" />
     <uses-permission android:name="android.permission.health.READ_SLEEP" />

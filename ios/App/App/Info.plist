@@ -24,6 +24,8 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>FORMA uses the camera to read food barcodes and to take progress photos. Pictures stay on this iPhone.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>FORMA reads your steps and sleep to fill in your day. They stay on this iPhone.</string>
 	<key>NSHealthUpdateUsageDescription</key>
