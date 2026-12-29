@@ -89,7 +89,7 @@ test('progress photos: take, compare, survive a reload, delete', async ({ page }
     expect(box!.height / box!.width).toBeCloseTo(4 / 3, 1);
     await page.click(id('shutter'));
     await expect(page.getByAltText('The new photo')).toBeVisible();
-    if (daysAgo > 0) await page.fill(id('photo-date'), new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10));
+    if (daysAgo > 0) await page.fill(id('photo-date'), new Date(Date.now() - daysAgo * 86_400_000 - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10));
     await page.click(id('save-photo'));
     await expect(page.locator(id('sheet-photo'))).toBeHidden();
   };
