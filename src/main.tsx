@@ -4,11 +4,13 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { initNative, isNative } from './native';
+import { startHealth } from './state/health';
 import { startReminders } from './state/reminders';
 import { keepFieldVisible } from './ui/keyboard';
 
 initNative();
 startReminders();
+startHealth();
 keepFieldVisible();
 
 const root = document.getElementById('root');

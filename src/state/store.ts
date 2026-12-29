@@ -201,6 +201,7 @@ export const actions = {
   addFoods: (date: IsoDate, entries: Array<Omit<FoodEntry, 'id' | 'time'>>): void => apply((s, today) => engine.addFoods(s, date, entries.map((e) => ({ ...e, id: uid(), time: Date.now() })), today)),
   removeFood: (date: IsoDate, id: string): void => apply((s, today) => engine.removeFood(s, date, id, today)),
   setDay: (date: IsoDate, patch: Partial<Pick<DayLog, 'waterMl' | 'steps' | 'sleepHours'>>): void => apply((s, today) => engine.setDay(s, date, patch, today)),
+  applyHealth: (measured: engine.HealthDay[]): void => apply((s, today) => engine.applyHealth(s, measured, today)),
   runCheckIn: (): CheckIn | null => {
     const { data, today } = useApp.getState();
     const result = engine.runCheckIn(data, today);

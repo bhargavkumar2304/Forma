@@ -7,9 +7,11 @@ import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { Health } from '@capgo/capacitor-health';
 import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { KeepAwake } from '@capacitor-community/keep-awake';
+import type { HealthDay, SleepSpan } from './engine';
 import { handleBack } from './ui/back';
 
 export const isNative = Capacitor.isNativePlatform();
@@ -178,4 +180,58 @@ export function setNativeReminders(reminders: NativeReminder[]): Promise<void> {
 export async function sendTestReminder(): Promise<boolean> {
   if (!isNative) return false;
   return send([{ id: TEST_ID, title: 'Reminders are working', body: 'This is how FORMA will remind you.', route: 'reminders', at: new Date(Date.now() + 5000) }]).then(() => true, () => false);
+}
+
+// ───────────────────────────────────────────────────────────── steps and sleep
+
+/** `missing`: the phone has no health store yet (Android 13 and older need the Health Connect app). */
+export interface HealthAccess {
+  store: 'ready' | 'missing';
+  steps: boolean;
+  sleep: boolean;
+}
+const NO_HEALTH: HealthAccess = { store: 'missing', steps: false, sleep: false };
+const HEALTH_READ = { read: ['steps', 'sleep'] as Array<'steps' | 'sleep'> };
+
+async function healthAccess(ask: boolean): Promise<HealthAccess> {
+  if (!isNative) return NO_HEALTH;
+  try {
+    if (!(await Health.isAvailable()).available) return NO_HEALTH;
+    const { readAuthorized } = ask ? await Health.requestAuthorization(HEALTH_READ) : await Health.checkAuthorization(HEALTH_READ);
+    return { store: 'ready', steps: readAuthorized.includes('steps'), sleep: readAuthorized.includes('sleep') };
+  } catch {
+    return { ...NO_HEALTH, store: 'ready' };
+  }
+}
+export const checkHealth = (): Promise<HealthAccess> => healthAccess(false);
+/** Shows the system question. FORMA asks to read steps and sleep, and never to write anything. */
+export const askHealth = (): Promise<HealthAccess> => healthAccess(true);
+
+/** Where permissions are changed, and where other apps are allowed to add steps and sleep. */
+export const openHealthSettings = (): Promise<boolean> => Health.openHealthConnectSettings().then(() => true, () => false);
+
+const midnight = (date: string, plusDays = 0): Date => {
+  const [y = 0, m = 1, d = 1] = date.split('-').map(Number);
+  return new Date(y, m - 1, d + plusDays);
+};
+
+/** Steps of each day, with counts from several apps merged by the phone, and every stretch of sleep in the period. */
+export async function readHealth(dates: readonly string[], access: HealthAccess): Promise<{ steps: HealthDay[]; sleep: SleepSpan[] }> {
+  const first = dates[0];
+  const last = dates.at(-1);
+  if (!isNative || !first || !last) return { steps: [], sleep: [] };
+  const daySteps = async (date: string): Promise<HealthDay> => {
+    const { samples } = await Health.queryAggregated({ dataType: 'steps', startDate: midnight(date).toISOString(), endDate: midnight(date, 1).toISOString(), bucket: 'day', aggregation: 'sum' });
+    return { date, steps: Math.round(samples.reduce((n, x) => n + x.value, 0)) };
+  };
+  const nights = async (): Promise<SleepSpan[]> => {
+    // From noon the day before: a night starts the evening before the first day.
+    const { samples } = await Health.readSamples({ dataType: 'sleep', startDate: new Date(midnight(first).getTime() - 12 * 3_600_000).toISOString(), endDate: midnight(last, 1).toISOString(), limit: 1000 });
+    const span = (x: { startDate: string; endDate: string }): SleepSpan => ({ start: Date.parse(x.startDate), end: Date.parse(x.endDate) });
+    const asleep = (state: string | undefined): boolean => state !== 'awake' && state !== 'inBed';
+    // Android: one record per night, with stages if the watch knows them. iPhone: one record per stage.
+    return samples.flatMap((x) => (x.stages?.length ? x.stages.filter((g) => asleep(g.stage)).map(span) : asleep(x.sleepState) ? [span(x)] : []));
+  };
+  const [steps, sleep] = await Promise.all([access.steps ? Promise.all(dates.map(daySteps)).catch(() => []) : [], access.sleep ? nights().catch(() => []) : []]);
+  return { steps, sleep };
 }
