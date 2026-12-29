@@ -1,12 +1,14 @@
-import { ChevronRight, Scale, Trash2 } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { Camera, ChevronRight, Scale, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import * as engine from '@/engine';
 import type { BodyLog, IsoDate, PersonalRecord, UnitSystem, WorkoutLog } from '@/engine';
+import { loadPhotos, usePhotos } from '@/state/photos';
 import { useData, useSnapshot, useToday, useUnits, type Snapshot } from '@/state/selectors';
 import { actions, toast } from '@/state/store';
 import { BarChart, LineChart, Radar, type LineSeries } from '../charts/charts';
 import { AchievementIcon, Bar, Button, Chip, Empty, Field, Note, NumberInput, Panel, Screen, SectionTitle, Segmented, Sheet, Stat, Stepper, Tag, cx, kit } from '../kit/kit';
 import { Help } from '../kit/Help';
+import { href } from '../router';
 import s from './Progress.module.css';
 
 type Range = '4w' | '12w' | 'all';
@@ -47,6 +49,7 @@ export function Progress() {
       <LevelCard snap={snap} data={data} today={today} />
       <Attributes data={data} today={today} />
       <Weight snap={snap} body={data.body} today={today} units={units} />
+      <PhotosLink />
       <Composition snap={snap} units={units} />
       <Training snap={snap} workouts={data.workouts} today={today} />
       <Strength workouts={data.workouts} units={units} />
@@ -283,6 +286,29 @@ function BodySheet({ snap, body, today, units, onClose }: { snap: Snapshot; body
         Save
       </Button>
     </Sheet>
+  );
+}
+
+function PhotosLink() {
+  const { photos } = usePhotos();
+  useEffect(() => void loadPhotos(), []);
+  const last = photos.at(-1);
+  return (
+    <>
+      <SectionTitle>Progress photos</SectionTitle>
+      <Panel>
+        <a className={kit.listRow} href={href('photos')} data-testid="open-photos">
+          <Camera size={18} aria-hidden />
+          <span className={kit.grow}>
+            <span className={kit.hi} style={{ display: 'block' }}>
+              {last ? 'Compare and add photos' : 'Take your first photo'}
+            </span>
+            <span className="t-small">{last ? `${plural(photos.length, 'photo')}, last on ${engine.formatDay(last.date)}` : 'Shows what the scale misses. Kept on this device only'}</span>
+          </span>
+          <ChevronRight size={16} aria-hidden />
+        </a>
+      </Panel>
+    </>
   );
 }
 

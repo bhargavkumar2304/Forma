@@ -1,6 +1,7 @@
 import { ChevronRight, Database, Download, Pencil, Trash2, Upload } from 'lucide-react';
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import * as engine from '@/engine';
+import { deleteAllPhotos } from '@/state/photos';
 import { useData, useSnapshot, useToday, useUnits } from '@/state/selectors';
 import { isNative, shareTextFile } from '@/native';
 import { actions, exportBackup, importBackup, loadDemo, resetAll, toast } from '@/state/store';
@@ -181,7 +182,7 @@ export function Me() {
       <SectionTitle>Your data</SectionTitle>
       <Panel>
         <div className={kit.stack}>
-          <p className="t-small">All your data stays on this device and never leaves it. Export a backup to keep a copy or move to another device.</p>
+          <p className="t-small">All your data stays on this device and never leaves it. Export a backup to keep a copy or move to another device. Progress photos are not part of it.</p>
           <div className={s.backup}>
             <Button icon={Download} onClick={download} data-testid="export-backup">
               Export backup
@@ -225,13 +226,14 @@ export function Me() {
         </Button>
       </Sheet>
       <Sheet open={confirm === 'reset'} onClose={close} eyebrow="Your data" title="Erase everything?">
-        <p className="t-small">Your profile, plan, workouts, weigh-ins and food log are deleted from this device. This cannot be undone.</p>
+        <p className="t-small">Your profile, plan, workouts, weigh-ins, food log and progress photos are deleted from this device. This cannot be undone.</p>
         <Button
           block
           size="lg"
           variant="danger"
           data-testid="confirm-reset"
           onClick={() => {
+            void deleteAllPhotos();
             resetAll();
             navigate('onboarding');
           }}

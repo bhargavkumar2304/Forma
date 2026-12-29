@@ -68,3 +68,62 @@ test('without a camera, an unknown packet is typed in once and known from then o
   await expect(page.getByRole('heading', { name: 'Maggi Masala Noodles' })).toBeVisible();
   expect(seen).toEqual({ problems: [], outside: [] });
 });
+
+test('progress photos: take, compare, survive a reload, delete', async ({ page }) => {
+  const seen = watch(page);
+  // A saved session, not a demo: the pictures have to be there after a reload.
+  await page.goto('/?demo=1#/me');
+  const state = await page.evaluate(() => JSON.stringify({ app: 'forma', state: (window as unknown as { __forma: { get: () => unknown } }).__forma.get() }));
+  await page.goto('/');
+  await expect(page.locator('#root > *').first()).toBeVisible();
+  await page.evaluate((text) => (window as unknown as { __forma: { set: (s: unknown) => void } }).__forma.set((JSON.parse(text) as { state: unknown }).state), state);
+  await page.goto('/#/me');
+  await page.setInputFiles('input[type=file]', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(state) });
+  await expect(page.getByText('Backup restored')).toBeVisible();
+
+  const take = async (daysAgo: number): Promise<void> => {
+    await page.click(id('add-photo'));
+    await page.getByText('No timer', { exact: true }).click();
+    const box = await page.locator('video').boundingBox();
+    expect(box!.height).toBeGreaterThan(300);
+    expect(box!.height / box!.width).toBeCloseTo(4 / 3, 1);
+    await page.click(id('shutter'));
+    await expect(page.getByAltText('The new photo')).toBeVisible();
+    if (daysAgo > 0) await page.fill(id('photo-date'), new Date(Date.now() - daysAgo * 86_400_000).toISOString().slice(0, 10));
+    await page.click(id('save-photo'));
+    await expect(page.locator(id('sheet-photo'))).toBeHidden();
+  };
+  await page.goto('/#/progress');
+  await page.click(id('open-photos'));
+  await take(0);
+  await expect(page.locator(id('screen-photos'))).toContainText('One more to compare');
+  await take(21);
+  await expect(page.locator(id('compare'))).toContainText('21 days apart');
+  await page.waitForTimeout(700); // the save is written a moment later
+  await page.reload();
+  await expect(page.locator(`${id('compare')} img`)).toHaveCount(2);
+  const size = await page.locator(`${id('compare')} img`).first().evaluate((el) => [(el as HTMLImageElement).naturalWidth, (el as HTMLImageElement).naturalHeight]);
+  expect(size).toEqual([360, 480]);
+
+  await page.locator(id('photo-thumb')).last().click();
+  await page.click(id('delete-photo'));
+  await page.click(id('delete-photo'));
+  await expect(page.locator(id('photo-thumb'))).toHaveCount(1);
+  await page.goto('/#/me');
+  await page.click(id('reset-all'));
+  await page.click(id('confirm-reset'));
+  await expect(page).toHaveURL(/onboarding/);
+  const left = (): Promise<string[]> =>
+    page.evaluate(
+      () =>
+      new Promise<string[]>((done) => {
+        const open = indexedDB.open('forma');
+        open.onsuccess = () => {
+          const keys = open.result.transaction('kv').objectStore('kv').getAllKeys();
+          keys.onsuccess = () => done(keys.result.map(String).filter((k) => k.startsWith('photo')));
+        };
+      }),
+  );
+  await expect.poll(left).toEqual([]);
+  expect(seen).toEqual({ problems: [], outside: [] });
+});
