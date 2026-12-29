@@ -2,24 +2,53 @@
 import { ExternalLink, Info, RefreshCw, Settings2, TriangleAlert } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import * as engine from '@/engine';
+import type { DayLog } from '@/engine';
 import { askHealth, checkHealth, isNative, openHealthSettings, platform, type HealthAccess } from '@/native';
-import { syncHealth } from '@/state/health';
+import { healthDates, syncHealth, useHealthReport, type PhoneDay } from '@/state/health';
 import { useData, useToday } from '@/state/selectors';
 import { actions, toast } from '@/state/store';
-import { Button, Note, Panel, Screen, SectionTitle, kit } from '../kit/kit';
+import { Button, Note, Panel, Screen, SectionTitle, cx, kit } from '../kit/kit';
 import m from './Me.module.css';
+import s from './PhoneHealth.module.css';
 
 const HEALTH_CONNECT = 'https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata';
 const STORE = platform === 'ios' ? 'Apple Health' : 'Health Connect';
+
+const list = (items: readonly string[]): string => (items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
+
+/** One number of one day: what the log holds, where it came from, and the phone's own number if that differs. */
+function Reading({ field, day, phone }: { field: 'steps' | 'sleepHours'; day: DayLog; phone: PhoneDay | undefined }) {
+  const show = (n: number): string => (field === 'steps' ? n.toLocaleString('en-US') : `${n} h`);
+  const value = day[field];
+  const measured = phone?.[field];
+  const apps = list((field === 'steps' ? phone?.stepApps : phone?.sleepApps) ?? []);
+  const typed = value !== null && !day.auto?.[field];
+  const where = typed ? `Typed in by hand${!phone ? '' : measured ? '' : ', nothing recorded on the phone'}` : value !== null ? `From ${apps || 'your phone'}` : phone ? 'Nothing recorded' : 'Not filled in';
+  return (
+    <div className={s.reading} data-testid={`${field}-${day.date}`}>
+      <span className={kit.grow}>
+        <span className="t-label">{field === 'steps' ? 'Steps' : 'Sleep'}</span>
+        <span className={cx('t-small', s.where)}>{where}</span>
+      </span>
+      {typed && measured && phone && measured !== value ? (
+        <Button size="sm" onClick={() => actions.takeMeasured(field, phone)} aria-label={`Use ${show(measured)} from ${apps || 'your phone'} for ${engine.formatDay(day.date)}`}>
+          Use {show(measured)}
+        </Button>
+      ) : null}
+      <span className={cx(kit.hi, s.value)}>{value === null ? '–' : show(value)}</span>
+    </div>
+  );
+}
 
 export function PhoneHealth() {
   const data = useData();
   const today = useToday();
   const [access, setAccess] = useState<HealthAccess | null>(null);
   const [busy, setBusy] = useState(false);
+  const report = useHealthReport();
   const refresh = useCallback(async (): Promise<void> => {
     setAccess(await checkHealth());
-    await syncHealth();
+    await syncHealth(true);
   }, []);
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -33,13 +62,15 @@ export function PhoneHealth() {
 
   const on = data.settings.phoneHealth;
   const allowed = access !== null && (access.steps || access.sleep);
-  const days = Array.from({ length: engine.HEALTH_DAYS }, (_, i) => engine.dayOf(data, engine.addDays(today, -i)));
-  const found = days.some((d) => d.auto?.steps || d.auto?.sleepHours);
+  const days = healthDates(today, data.plan.startDate).reverse().map((d) => engine.dayOf(data, d));
+  const found = report.days?.some((d) => d.steps || d.sleepHours) ?? true;
+  const noSleep = allowed && access?.sleep && !report.failed ? (report.days ?? []).filter((d) => !d.sleepHours && (d.date !== today || new Date().getHours() >= 11)).map((d) => (d.date === today ? 'last night' : engine.formatDay(d.date))) : [];
+  const sleepApps = list([...new Set((report.days ?? []).flatMap((d) => d.sleepApps))]);
   const connect = async (): Promise<void> => {
     setBusy(true);
     const got = await askHealth();
     setAccess(got);
-    if (got.steps || got.sleep) await syncHealth();
+    if (got.steps || got.sleep) await syncHealth(true);
     setBusy(false);
   };
   const toggle = (): void => {
@@ -86,12 +117,22 @@ export function PhoneHealth() {
       )}
       {isNative && on && allowed && (
         <>
-          {!found && (
+          {report.failed && (
+            <Note tone="warn" icon={TriangleAlert}>
+              {STORE} did not answer. Your saved numbers are unchanged. Wait a moment, then read again.
+            </Note>
+          )}
+          {found && noSleep.length > 0 && (
+            <Note icon={Info}>
+              No sleep is recorded for {list(noSleep)}. {sleepApps ? `Your sleep comes from ${sleepApps}, so open it and your watch’s app and let them sync` : 'Open the app that tracks your sleep, let it sync, and switch on sharing with ' + STORE}, then read again. If the night is missing there too, type it in on the Today screen.
+            </Note>
+          )}
+          {!found && !report.failed && (
             <Note icon={Info}>
               No steps or sleep found for the last 7 days. {STORE} only holds what other apps put in it. Open the app that counts your steps (for example Google Fit, Samsung Health or your watch’s app), look in its settings for {STORE}, and switch on sharing.
             </Note>
           )}
-          <Button block icon={RefreshCw} onClick={() => void refresh().then(() => toast('Up to date'))}>
+          <Button block icon={RefreshCw} onClick={() => void refresh().then(() => toast(useHealthReport.getState().failed ? 'The phone did not answer' : 'Up to date'))}>
             Read again now
           </Button>
         </>
@@ -104,16 +145,18 @@ export function PhoneHealth() {
 
       <SectionTitle>Last 7 days</SectionTitle>
       <Panel testId="health-days">
-        {days.map((d) => (
-          <div key={d.date} className={kit.listRow}>
-            <span className={kit.grow}>{d.date === today ? 'Today' : engine.formatDay(d.date)}</span>
-            <span className={kit.hi}>
-              {d.steps === null ? 'No steps' : `${d.steps.toLocaleString('en-US')} steps`} · {d.sleepHours === null ? 'no sleep' : `${d.sleepHours} h`}
-            </span>
-          </div>
-        ))}
+        {days.map((d) => {
+          const phone = on ? report.days?.find((x) => x.date === d.date) : undefined;
+          return (
+            <div key={d.date} className={s.day}>
+              <h3 className="t-h3">{d.date === today ? 'Today' : engine.formatDay(d.date)}</h3>
+              <Reading field="steps" day={d} phone={phone} />
+              <Reading field="sleepHours" day={d} phone={phone} />
+            </div>
+          );
+        })}
       </Panel>
-      <Note icon={Info}>A number you type yourself is never replaced. To use the phone’s number again, clear yours on the Today screen. FORMA only reads: it never changes your health data, and nothing leaves your device.</Note>
+      <Note icon={Info}>A number you type yourself is never replaced. If the phone has a different one, a button next to yours switches to it. FORMA only reads: it never changes your health data, and nothing leaves your device.</Note>
     </Screen>
   );
 }

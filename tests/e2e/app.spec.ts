@@ -366,9 +366,34 @@ test('steps: a typed number is saved, and an emptied one is not zero', async ({ 
   await page.goto('/?demo=1#/me');
   await page.click(id('open-health'));
   await expect(page.locator(id('screen-health'))).toContainText('works only in the FORMA app');
-  await expect(page.locator(id('health-days'))).toContainText('steps');
+  await expect(page.locator(id('health-days'))).toContainText('Typed in by hand');
   await page.click(id('health-switch'));
   await expect(page.locator(id('health-switch'))).toHaveAttribute('aria-checked', 'true');
+  expect(problems).toEqual([]);
+});
+
+test('steps and sleep: says where numbers come from, and switches a past day to the phone’s', async ({ page }) => {
+  const problems = watchErrors(page);
+  await page.goto('/?demo=1#/health');
+  const [today, day, other] = await page.evaluate(async () => {
+    const iso = (back: number): string => new Date(Date.now() - back * 86_400_000 - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+    // The phone's answer, which a browser cannot give.
+    const health = (await import('/src/state/health.ts' as string)) as { useHealthReport: { setState: (s: object) => void } };
+    const forma = (window as unknown as { __forma: { actions: Record<string, (...a: unknown[]) => void> } }).__forma;
+    forma.actions.updateSettings!({ phoneHealth: true });
+    forma.actions.setDay!(iso(1), { sleepHours: 7 });
+    forma.actions.setDay!(iso(2), { sleepHours: 5.5 });
+    health.useHealthReport.setState({ access: { store: 'ready', steps: true, sleep: true }, failed: false, days: [2, 1, 0].map((n) => ({ date: iso(n), steps: 4000 + n, sleepHours: n === 1 ? 6.4 : undefined, stepApps: ['Google Fit'], sleepApps: n === 1 ? ['Google Fit'] : [] })) });
+    return [iso(0), iso(1), iso(2)];
+  });
+  await expect(page.locator(id(`sleepHours-${other}`))).toContainText('nothing recorded on the phone');
+  await expect(page.locator(id(`sleepHours-${today}`))).toContainText('Nothing recorded');
+  const row = page.locator(id(`sleepHours-${day}`));
+  await expect(row).toContainText('Typed in by hand');
+  await row.getByRole('button', { name: /6\.4 h from Google Fit/ }).click();
+  await expect(row).toContainText('From Google Fit');
+  await expect(row).toContainText('6.4 h');
+  await expect(row.getByRole('button')).toHaveCount(0);
   expect(problems).toEqual([]);
 });
 

@@ -1,0 +1,21 @@
+.day {
+  padding: var(--s-3) 0;
+  border-bottom: 1px solid var(--line);
+}
+.day:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.reading {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  min-height: 48px;
+}
+.where {
+  display: block;
+}
+.value {
+  min-width: 58px;
+  text-align: right;
+}
