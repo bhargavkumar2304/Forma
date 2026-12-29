@@ -1,4 +1,4 @@
-import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, Info, Lightbulb, PenLine, Plus, RefreshCw, Shuffle, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
+import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, Info, Lightbulb, PenLine, Plus, RefreshCw, ScanBarcode, Shuffle, SlidersHorizontal, TriangleAlert, X } from 'lucide-react';
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import * as engine from '@/engine';
 import type { AppState, Catalog, DayLog, Food, FoodEntry, IsoDate, MealItem, MealPlan, MealSlot, Plan, SavedMeal } from '@/engine';
@@ -8,6 +8,7 @@ import { actions, toast } from '@/state/store';
 import { Bar, Button, Dim, Empty, Field, IconButton, LinkButton, Note, NumberInput, Panel, Ring, Screen, Segmented, Sheet, Stepper, TextInput, cx, kit } from '../kit/kit';
 import { navigate, useRoute } from '../router';
 import { foodRemark, foodWarning } from './Diet';
+import { PacketForm, Scanner } from './Scan';
 import { EatNowSheet, ItemList, RepeatDay, RepeatMeal, SLOT_NAME, SaveMealSheet, SavedMealRow, SavedMealView, logItems, plannedItems } from './MyMeals';
 import s from './Fuel.module.css';
 
@@ -260,6 +261,9 @@ function AddFoodSheet({ catalog, ready, data, plan, date, meal: initialMeal, onC
   const [food, setFood] = useState<Food | null>(null);
   const [custom, setCustom] = useState<Custom | null>(null);
   const [saved, setSaved] = useState<SavedMeal | null>(null);
+  const [scanning, setScanning] = useState(false);
+  /** The barcode in hand, and whether its label is being typed in. */
+  const [packet, setPacket] = useState<{ code: string; editing: boolean } | null>(null);
   const [grams, setGrams] = useState(100);
   const [meal, setMeal] = useState<MealSlot>(initialMeal);
   const rules = engine.foodRules(plan.profile);
@@ -285,7 +289,13 @@ function AddFoodSheet({ catalog, ready, data, plan, date, meal: initialMeal, onC
   };
   const q = query.trim().toLowerCase();
   const myMeals = data.savedMeals.filter((m) => m.name.toLowerCase().includes(q));
+  const mine = q ? engine.productFoods(data).filter((f) => q.split(/\s+/).every((w) => f.name.toLowerCase().includes(w))) : [];
+  const byCode = (code: string): Food | undefined => engine.findProduct(data, code) ?? engine.findBarcode(catalog, code);
+  const typedCode = q.replace(/[\s-]/g, '');
+  const coded = engine.isBarcode(typedCode) ? byCode(typedCode) : undefined;
   const toSearch = (): void => {
+    setScanning(false);
+    setPacket(null);
     setSaved(null);
     setFood(null);
     setCustom(null);
@@ -293,6 +303,12 @@ function AddFoodSheet({ catalog, ready, data, plan, date, meal: initialMeal, onC
   const pick = (f: Food): void => {
     setFood(f);
     setGrams(f.serving.grams);
+  };
+  const scanned = (code: string): void => {
+    const f = byCode(code);
+    setScanning(false);
+    setPacket({ code, editing: !f });
+    if (f) pick(f);
   };
   const row = (f: Food) => (
     <button key={f.id} type="button" className={kit.listRow} onClick={() => pick(f)} data-testid={`food-result-${f.id}`}>
@@ -320,8 +336,25 @@ function AddFoodSheet({ catalog, ready, data, plan, date, meal: initialMeal, onC
   const live = food ? engine.macrosForGrams(food, grams) : null;
 
   return (
-    <Sheet open onClose={onClose} eyebrow={date === today ? 'Today' : engine.formatDayLong(date)} title={food ? food.name : saved ? saved.name : custom ? 'Custom entry' : 'Add food'} testId="sheet-add-food">
-      {food && live ? (
+    <Sheet open onClose={onClose} eyebrow={date === today ? 'Today' : engine.formatDayLong(date)} title={packet?.editing ? (food ? 'Correct this packet' : 'New packet') : scanning ? 'Scan a barcode' : food ? food.name : saved ? saved.name : custom ? 'Custom entry' : 'Add food'} testId="sheet-add-food">
+      {packet?.editing ? (
+        <>
+          {back}
+          <PacketForm
+            known={food ? { name: food.name, kcal: food.kcal, proteinG: food.proteinG, carbsG: food.carbsG, fatG: food.fatG, servingG: food.serving.grams } : null}
+            onSave={(product) => {
+              actions.saveProduct(packet.code, product);
+              setPacket({ ...packet, editing: false });
+              pick(engine.productFood(engine.barcodeKey(packet.code), product));
+            }}
+          />
+        </>
+      ) : scanning ? (
+        <>
+          {back}
+          <Scanner onCode={scanned} />
+        </>
+      ) : food && live ? (
         <>
           {back}
           {foodWarning(food, rules) && (
@@ -364,6 +397,11 @@ function AddFoodSheet({ catalog, ready, data, plan, date, meal: initialMeal, onC
           <Button variant="primary" size="lg" block onClick={() => save({ name: food.name, ...live, foodId: food.id, grams, ...(food.unchecked ? { allergens: food.allergens } : {}) })} data-testid="save-food">
             Add to log
           </Button>
+          {packet && (
+            <Button block variant="quiet" icon={PenLine} onClick={() => setPacket({ ...packet, editing: true })} data-testid="correct-packet">
+              The label says something else
+            </Button>
+          )}
         </>
       ) : saved ? (
         <>
@@ -417,6 +455,9 @@ function AddFoodSheet({ catalog, ready, data, plan, date, meal: initialMeal, onC
             label="Search foods"
             testId="food-search"
           />
+          <Button block icon={ScanBarcode} onClick={() => setScanning(true)} disabled={!ready} data-testid="scan-barcode">
+            Scan a barcode
+          </Button>
           <Button block icon={PenLine} onClick={() => setCustom({ name: query.trim(), kcal: null, proteinG: null, carbsG: null, fatG: null })} data-testid="custom-entry">
             Custom entry
           </Button>
@@ -429,8 +470,10 @@ function AddFoodSheet({ catalog, ready, data, plan, date, meal: initialMeal, onC
             </div>
           )}
           {query.trim() ? (
-            results.length > 0 ? (
+            results.length + mine.length > 0 || coded ? (
               <div>
+                {coded && row(coded)}
+                {mine.filter((f) => f.id !== coded?.id).map(row)}
                 {results.slice(0, shown).map(row)}
                 {results.length > shown && (
                   <Button block onClick={() => setShown(shown + PAGE)} data-testid="more-results">
