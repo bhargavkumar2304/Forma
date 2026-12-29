@@ -1,0 +1,98 @@
+.finder {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  width: min(100%, 56vh * 0.75);
+  margin: 0 auto;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--surface-3);
+}
+.picture {
+  position: absolute;
+  inset: 0;
+}
+.mirror {
+  transform: scaleX(-1);
+}
+.picture video,
+.fill,
+.outline {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.outline {
+  position: absolute;
+  inset: 0;
+  opacity: 0.35;
+  pointer-events: none;
+}
+.count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 120px;
+  color: var(--volt-fill);
+  pointer-events: none;
+}
+.compare {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  background: var(--surface-3);
+  touch-action: pan-y;
+}
+.half {
+  position: absolute;
+  inset: 0;
+}
+.line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--volt-fill);
+  pointer-events: none;
+}
+.slider {
+  width: 100%;
+  accent-color: var(--volt);
+  min-height: 44px;
+}
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+}
+.apart {
+  margin-top: var(--s-3);
+}
+.sides > :last-child {
+  text-align: right;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-2);
+}
+.thumb {
+  display: grid;
+  gap: var(--s-1);
+  text-align: left;
+}
+.thumbPicture {
+  aspect-ratio: 3 / 4;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--surface-3);
+}
+.missing {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}

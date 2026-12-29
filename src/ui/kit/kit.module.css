@@ -632,6 +632,8 @@ button.listRow:hover {
   overflow-y: auto;
   padding: var(--s-2) var(--s-5) calc(var(--s-6) + var(--safe-bottom));
   display: grid;
+  /* Without this, a box that clips its content (a camera picture) is squeezed instead of scrolled. */
+  grid-auto-rows: max-content;
   gap: var(--s-4);
   overscroll-behavior: contain;
 }
