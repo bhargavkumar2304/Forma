@@ -55,18 +55,22 @@ export async function loadValue<T>(key: string): Promise<T | null> {
   }
 }
 
-export async function saveValue(key: string, value: unknown): Promise<void> {
-  await writeNativeValue(key, value);
+/** Returns whether it was saved. `binary` values, such as pictures in a browser, only fit in IndexedDB. */
+export async function saveValue(key: string, value: unknown, binary = false): Promise<boolean> {
+  if (!binary) await writeNativeValue(key, value);
   try {
     await run('readwrite', (s) => s.put(value, key));
-    return;
+    return true;
   } catch {
     // fall through to localStorage
   }
+  if (binary) return false;
   try {
     localStorage.setItem(LS_PREFIX + key, JSON.stringify(value));
+    return true;
   } catch {
     // Storage is full or blocked: the app keeps working in memory.
+    return false;
   }
 }
 

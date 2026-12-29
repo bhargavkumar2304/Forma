@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer. Progress photos stay out of the cloud backup (they are private, and would fill its 25 MB so that
+     nothing else is saved). They do move along in a direct transfer from an old phone to a new one. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="photos/" />
+    </cloud-backup>
+</data-extraction-rules>

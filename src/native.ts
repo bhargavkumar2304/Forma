@@ -92,6 +92,33 @@ export async function clearNativeValue(key: string): Promise<void> {
   await Filesystem.deleteFile({ path: fileOf(key), directory: Directory.Data }).catch(() => undefined);
 }
 
+// ───────────────────────────────────────────────────────────── progress photos
+
+const PHOTOS = 'photos';
+const photoPath = (id: string): string => `${PHOTOS}/${id}.jpg`;
+/** Private to the app. Left out of the cloud backup on Android by data_extraction_rules.xml, and on iPhone by this folder. */
+const photoFolder = (): Directory => (platform === 'ios' ? Directory.LibraryNoCloud : Directory.Data);
+
+export async function writeNativePhoto(id: string, base64: string): Promise<boolean> {
+  if (!isNative) return false;
+  return Filesystem.writeFile({ path: photoPath(id), data: base64, directory: photoFolder(), recursive: true }).then(() => true, () => false);
+}
+
+/** The ids that have a picture, or null in a browser. */
+export async function listNativePhotos(): Promise<Set<string> | null> {
+  if (!isNative) return null;
+  return Filesystem.readdir({ path: PHOTOS, directory: photoFolder() }).then(({ files }) => new Set(files.map((f) => f.name.replace(/\.jpg$/, ''))), () => new Set());
+}
+
+export async function nativePhotoUrl(id: string): Promise<string | null> {
+  if (!isNative) return null;
+  return Filesystem.getUri({ path: photoPath(id), directory: photoFolder() }).then(({ uri }) => Capacitor.convertFileSrc(uri), () => null);
+}
+
+export async function deleteNativePhoto(id: string): Promise<void> {
+  if (isNative) await Filesystem.deleteFile({ path: photoPath(id), directory: photoFolder() }).catch(() => undefined);
+}
+
 // ───────────────────────────────────────────────────────────── sharing a backup
 
 /** Opens the system share sheet with the backup file (save to Files, Drive, send to yourself). False if not native or it failed. */
