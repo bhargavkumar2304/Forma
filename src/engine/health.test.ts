@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyHealth, dayOf, emptyState, setDay, takeMeasured } from './actions';
 import { goalFromArchetype } from './body';
 import { addDays } from './dates';
-import { sleepByDay } from './health';
+import { sleepAppsByDay, sleepByDay } from './health';
 import { simulate } from './simulate';
 import type { AppState, Profile } from './types';
 
@@ -58,6 +58,10 @@ describe('hours slept', () => {
   it('count once when two apps report the same night, and add up a second sleep', () => {
     expect(sleepByDay([night('23:00', '06:00'), night('23:30', '06:30')]).get(TODAY)).toBe(7.5);
     expect(sleepByDay([night('23:30', '05:30'), { start: at(TODAY, '14:00'), end: at(TODAY, '15:30') }]).get(TODAY)).toBe(7.5);
+  });
+  it('name the apps that recorded them', () => {
+    const a = { ...night('23:00', '02:00'), app: 'Google Fit' };
+    expect([...sleepAppsByDay([a, { ...night('02:10', '06:00'), start: at(TODAY, '02:10'), app: 'Google Fit' }, { ...a, app: 'boAt' }])]).toEqual([[TODAY, ['Google Fit', 'boAt']]]);
   });
   it('leave out scraps and broken spans', () => {
     expect(sleepByDay([{ start: at(TODAY, '13:00'), end: at(TODAY, '13:20') }, { start: at(TODAY, '08:00'), end: at(TODAY, '07:00') }]).size).toBe(0);

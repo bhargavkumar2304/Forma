@@ -13,6 +13,8 @@ export interface HealthDay {
 export interface SleepSpan {
   start: number;
   end: number;
+  /** The app that recorded it. */
+  app?: string;
 }
 
 /** How many days back the phone is asked for, today included. */
@@ -22,6 +24,18 @@ const HOUR = 3_600_000;
 const EVENING_MS = 6 * HOUR;
 /** Less than this is a gap in the data, or a nap, and not a night worth reporting. */
 const SHORTEST_HOURS = 1;
+
+const wakingDay = (s: SleepSpan): IsoDate => todayIso(new Date(s.end + EVENING_MS));
+
+/** Which apps recorded sleep for each day. */
+export function sleepAppsByDay(spans: readonly SleepSpan[]): Map<IsoDate, string[]> {
+  const out = new Map<IsoDate, string[]>();
+  for (const s of spans) {
+    const apps = out.get(wakingDay(s)) ?? [];
+    if (s.app && !apps.includes(s.app)) out.set(wakingDay(s), [...apps, s.app]);
+  }
+  return out;
+}
 
 /** Hours asleep by the day of waking up. Two apps reporting the same night count once. */
 export function sleepByDay(spans: readonly SleepSpan[]): Map<IsoDate, number> {
@@ -33,7 +47,7 @@ export function sleepByDay(spans: readonly SleepSpan[]): Map<IsoDate, number> {
   }
   const ms = new Map<IsoDate, number>();
   for (const s of merged) {
-    const day = todayIso(new Date(s.end + EVENING_MS));
+    const day = wakingDay(s);
     ms.set(day, (ms.get(day) ?? 0) + s.end - s.start);
   }
   const hours = [...ms].map(([day, n]) => [day, round(Math.min(n / HOUR, 16), 1)] as const);

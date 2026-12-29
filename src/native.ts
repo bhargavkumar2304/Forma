@@ -242,11 +242,38 @@ const midnight = (date: string, plusDays = 0): Date => {
   return new Date(y, m - 1, d + plusDays);
 };
 
-/** Steps of each day, with counts from several apps merged by the phone, and every stretch of sleep in the period. */
-export async function readHealth(dates: readonly string[], access: HealthAccess): Promise<{ steps: HealthDay[]; sleep: SleepSpan[] }> {
+/** Names people know, for the apps that usually hold this data. Others are shown by the name they give. */
+const APP_NAMES: Record<string, string> = {
+  'com.google.android.apps.fitness': 'Google Fit',
+  'com.coveiot.android.boat': 'boAt',
+  'com.sec.android.app.shealth': 'Samsung Health',
+  'com.fitbit.FitbitMobile': 'Fitbit',
+  'com.xiaomi.wearable': 'Mi Fitness',
+  'com.mi.health': 'Mi Fitness',
+  'com.heytap.health.international': 'OHealth',
+  'com.garmin.android.apps.connectmobile': 'Garmin Connect',
+  'com.google.android.apps.healthdata': 'Health Connect',
+};
+function appName(x: { sourceId?: string; sourceName?: string }): string {
+  const id = x.sourceId ?? '';
+  if (APP_NAMES[id]) return APP_NAMES[id];
+  if (id === 'android' || id.startsWith('com.android.')) return 'this phone';
+  return x.sourceName || id || 'another app';
+}
+
+export interface HealthReading {
+  /** Counts from several apps are merged by the phone, so that a walk is not counted twice. */
+  steps: HealthDay[];
+  sleep: SleepSpan[];
+  /** The phone did not answer, which is not the same as having nothing recorded. */
+  failed: boolean;
+}
+
+/** Steps of each day and every stretch of sleep in the period. */
+export async function readHealth(dates: readonly string[], access: HealthAccess): Promise<HealthReading> {
   const first = dates[0];
   const last = dates.at(-1);
-  if (!isNative || !first || !last) return { steps: [], sleep: [] };
+  if (!isNative || !first || !last) return { steps: [], sleep: [], failed: false };
   const daySteps = async (date: string): Promise<HealthDay> => {
     const { samples } = await Health.queryAggregated({ dataType: 'steps', startDate: midnight(date).toISOString(), endDate: midnight(date, 1).toISOString(), bucket: 'day', aggregation: 'sum' });
     return { date, steps: Math.round(samples.reduce((n, x) => n + x.value, 0)) };
@@ -254,11 +281,22 @@ export async function readHealth(dates: readonly string[], access: HealthAccess)
   const nights = async (): Promise<SleepSpan[]> => {
     // From noon the day before: a night starts the evening before the first day.
     const { samples } = await Health.readSamples({ dataType: 'sleep', startDate: new Date(midnight(first).getTime() - 12 * 3_600_000).toISOString(), endDate: midnight(last, 1).toISOString(), limit: 1000 });
-    const span = (x: { startDate: string; endDate: string }): SleepSpan => ({ start: Date.parse(x.startDate), end: Date.parse(x.endDate) });
     const asleep = (state: string | undefined): boolean => state !== 'awake' && state !== 'inBed';
     // Android: one record per night, with stages if the watch knows them. iPhone: one record per stage.
-    return samples.flatMap((x) => (x.stages?.length ? x.stages.filter((g) => asleep(g.stage)).map(span) : asleep(x.sleepState) ? [span(x)] : []));
+    return samples.flatMap((x) => {
+      const span = (g: { startDate: string; endDate: string }): SleepSpan => ({ start: Date.parse(g.startDate), end: Date.parse(g.endDate), app: appName(x) });
+      return x.stages?.length ? x.stages.filter((g) => asleep(g.stage)).map(span) : asleep(x.sleepState) ? [span(x)] : [];
+    });
   };
-  const [steps, sleep] = await Promise.all([access.steps ? Promise.all(dates.map(daySteps)).catch(() => []) : [], access.sleep ? nights().catch(() => []) : []]);
-  return { steps, sleep };
+  let failed = false;
+  const orNothing = (): [] => ((failed = true), []);
+  const [steps, sleep] = await Promise.all([access.steps ? Promise.all(dates.map(daySteps)).catch(orNothing) : [], access.sleep ? nights().catch(orNothing) : []]);
+  return { steps, sleep, failed };
+}
+
+/** Which apps counted steps on a day. Asked only for the overview, because it reads single records. */
+export async function readStepApps(date: string): Promise<string[]> {
+  if (!isNative) return [];
+  const { samples } = await Health.readSamples({ dataType: 'steps', startDate: midnight(date).toISOString(), endDate: midnight(date, 1).toISOString(), limit: 300 });
+  return [...new Set(samples.map(appName))];
 }

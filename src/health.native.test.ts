@@ -15,10 +15,10 @@ vi.mock('@capgo/capacitor-health', () => ({
       phone.stepRanges.push([startDate, endDate]);
       return { samples: [{ value: 4000.4 }, { value: 100 }] };
     },
-    readSamples: async () => ({ samples: phone.sleep }),
+    readSamples: async ({ dataType }: { dataType: string }) => ({ samples: dataType === 'steps' ? [{ sourceId: 'com.google.android.apps.fitness' }, { sourceId: 'com.google.android.apps.fitness' }, { sourceId: 'x.y', sourceName: 'My Band' }] : phone.sleep }),
   },
 }));
-const { askHealth, checkHealth, readHealth } = await import('./native');
+const { askHealth, checkHealth, readHealth, readStepApps } = await import('./native');
 const both = { store: 'ready', steps: true, sleep: true } as const;
 const iso = (day: number, hour: number): string => new Date(2026, 10, day, hour).toISOString();
 
@@ -49,7 +49,13 @@ describe('health data on the phone', () => {
   it('still brings sleep when steps fail, and skips what is not allowed', async () => {
     phone.failSteps = true;
     phone.sleep = [{ startDate: iso(22, 23), endDate: iso(23, 6) }];
-    expect(await readHealth(['2026-11-23'], both)).toMatchObject({ steps: [], sleep: [{}] });
-    expect(await readHealth(['2026-11-23'], { ...both, sleep: false })).toEqual({ steps: [], sleep: [] });
+    expect(await readHealth(['2026-11-23'], both)).toMatchObject({ steps: [], sleep: [{}], failed: true });
+    expect(await readHealth(['2026-11-23'], { ...both, steps: false })).toMatchObject({ steps: [], sleep: [{}], failed: false });
+    expect(await readHealth(['2026-11-23'], { ...both, sleep: false })).toEqual({ steps: [], sleep: [], failed: true });
+  });
+  it('gives the apps names people know', async () => {
+    expect(await readStepApps('2026-11-23')).toEqual(['Google Fit', 'My Band']);
+    phone.sleep = [{ startDate: iso(22, 23), endDate: iso(23, 6), sourceId: 'com.coveiot.android.boat', sourceName: 'com.coveiot.android.boat' }];
+    expect((await readHealth(['2026-11-23'], both)).sleep[0]!.app).toBe('boAt');
   });
 });
