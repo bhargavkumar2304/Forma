@@ -4,7 +4,7 @@ import * as engine from '@/engine';
 import type { CheckIn } from '@/engine';
 import { PHASE_COLOR, useData, useSnapshot, useToday, useUnits } from '@/state/selectors';
 import { isNative } from '@/native';
-import { syncHealth } from '@/state/health';
+import { syncHealth, useHealthReport } from '@/state/health';
 import { actions, toast } from '@/state/store';
 import { BodyFigure } from '../figure/BodyFigure';
 import { Bar, Button, Dim, LinkButton, Note, NumberInput, Panel, Ring, Screen, SectionTitle, Sheet, Stat, Stepper, Tag, cx, kit } from '../kit/kit';
@@ -360,6 +360,7 @@ function QuickSheets({ sheet, onClose }: { sheet: null | 'weight' | 'steps' | 'w
   // Not touched, or emptied: an emptied field lets the phone fill it in again.
   const [steps, setSteps] = useState<number | null | undefined>();
   const [sleep, setSleep] = useState(7.5);
+  const phoneDay = useHealthReport((r) => r.days?.find((d) => d.date === today));
   if (!snap) return null;
   const shownWeight = weight ?? engine.weightValue(snap.body.weightKg, units, 1);
   const automatic = isNative && !data.settings.phoneHealth && (
@@ -442,12 +443,13 @@ function QuickSheets({ sheet, onClose }: { sheet: null | 'weight' | 'steps' | 'w
             variant="quiet"
             data-testid="clear-sleep"
             onClick={() => {
-              actions.setDay(today, { sleepHours: null });
-              void syncHealth();
+              // Clearing without a number to put in its place would only lose the typed one.
+              if (phoneDay?.sleepHours) actions.takeMeasured('sleepHours', phoneDay);
+              else actions.setDay(today, { sleepHours: null });
               onClose();
             }}
           >
-            {data.settings.phoneHealth ? 'Use my phone’s number' : 'Clear'}
+            {phoneDay?.sleepHours ? `Use ${phoneDay.sleepHours} h from my phone` : 'Clear'}
           </Button>
         )}
         {automatic}
