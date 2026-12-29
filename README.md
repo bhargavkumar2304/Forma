@@ -14,7 +14,7 @@ FORMA is one codebase that ships three ways: a native Android app, a native iOS 
 6. **Corrects itself.** A weekly review compares your real weight trend with the plan and moves calories by a small step, never below a safe floor.
 7. **Keeps you going.** XP, levels, 47 achievements, weekly goals and a streak that forgives a missed day. Nothing is taken away for missing a session.
 
-Also: a food log that searches thousands of foods offline (Indian dishes, USDA foods and packets sold in India, by English or Hindi name and with spelling mistakes), a generated meal plan that hits your targets in Indian or mixed style for six diets including egg-free vegetarian and Jain, twelve allergy filters plus single foods to leave out, saved meals and one-tap repeats of an earlier day, “What should I eat now?” with dishes sized to what is left of the day, progress charts, personal records, metric and imperial units, backup export and import. Light and dark themes (or match the device), a large text size, and a “?” next to gym terms that explains them in plain words.
+Also: a food log that searches thousands of foods offline (Indian dishes, USDA foods and packets sold in India, by English or Hindi name and with spelling mistakes), a generated meal plan that hits your targets in Indian or mixed style for six diets including egg-free vegetarian and Jain, twelve allergy filters plus single foods to leave out, saved meals and one-tap repeats of an earlier day, “What should I eat now?” with dishes sized to what is left of the day, a barcode scanner that works without internet and remembers packets you type in yourself, private progress photos with a before and after slider, progress charts, personal records, metric and imperial units, backup export and import. Light and dark themes (or match the device), a large text size, and a “?” next to gym terms that explains them in plain words.
 
 ## Run it
 
@@ -36,12 +36,14 @@ The same code ships as a native app on both platforms through [Capacitor](https:
 - your data is saved as a file in the app's private storage (and included in the phone's own backup), not in browser storage;
 - the Android back button and back gesture close sheets, step back through set-up, ask before leaving a workout, and only then leave the app;
 - reminders for meals, workouts and weigh-ins arrive as notifications at the times you choose, without internet, and skip what is already logged;
+- steps and sleep can be filled in from Health Connect or Apple Health (read only, off until you switch it on; on Android 13 and older this needs Google's Health Connect app);
+- progress photos are saved as files that only the app can open, outside the gallery and the cloud backup;
 - haptics, keep-screen-awake and the launch screen use the native APIs;
 - "Export backup" opens the system share sheet.
 
 ### Android
 
-Needs Android Studio (or JDK 21 plus the Android SDK with platform 36).
+Needs Android Studio (or JDK 21 plus the Android SDK with platform 36). The app runs on Android 8 and newer.
 
 ```bash
 npm install
@@ -67,6 +69,8 @@ In Xcode: select the App target, choose your team under Signing & Capabilities, 
 
 - After any change to the web code, run `npm run native:sync` (the `android` and `ios` commands do it for you).
 - The app id is `app.forma.planner` (in `capacitor.config.ts`, `android/app/build.gradle` and the Xcode target). Change it to one you own before a first store release: it cannot change afterwards.
+- On iPhone, reading steps and sleep needs the HealthKit capability (`ios/App/App/App.entitlements`), which Xcode sets up for your team when you sign the app.
+- The health plugin asks for many permissions; `AndroidManifest.xml` removes all but reading steps and sleep. Check that list again after updating the plugin.
 - `npm run native:assets` redraws every launcher icon and launch screen from `public/icons/icon.svg`.
 - Capacitor is pinned to version 8 because version 9 needs Node 24.
 
