@@ -9,10 +9,11 @@ import { findExercise } from './exercises';
 import { dayTargets, findAchievement, newAchievements, totalXp, unpaidQuests, workoutXp } from './gamify';
 import { createPlan, isDeloadWeek, sessionAt } from './plan';
 import { chainUpdates, detectRecords, prescribeExtra, prescribeSession, type PrescribeContext } from './progression';
+import type { HealthDay } from './health';
 import { SCHEMA_VERSION } from './types';
 import type { Achievement, ActiveItem, ActiveWorkout, AppState, BodyLog, CheckIn, DayLog, FoodEntry, Goal, IsoDate, Profile, Quest, SetLog, Settings, SlotPrescription, WorkoutLog } from './types';
 
-export const DEFAULT_SETTINGS: Settings = { units: 'metric', sound: true, haptics: true, autoRest: true, keepAwake: true, reducedMotion: false, theme: 'system', textSize: 'standard', guideClosed: false, reminders: { times: { weighIn: { on: false, time: '07:30' }, breakfast: { on: false, time: '08:30' }, lunch: { on: false, time: '13:30' }, snack: { on: false, time: '17:00' }, dinner: { on: false, time: '20:30' }, workout: { on: false, time: '18:00' } }, weighInDaily: false } };
+export const DEFAULT_SETTINGS: Settings = { units: 'metric', sound: true, haptics: true, autoRest: true, keepAwake: true, reducedMotion: false, theme: 'system', textSize: 'standard', guideClosed: false, phoneHealth: false, reminders: { times: { weighIn: { on: false, time: '07:30' }, breakfast: { on: false, time: '08:30' }, lunch: { on: false, time: '13:30' }, snack: { on: false, time: '17:00' }, dinner: { on: false, time: '20:30' }, workout: { on: false, time: '18:00' } }, weighInDaily: false } };
 
 export function emptyState(): AppState {
   return { schemaVersion: SCHEMA_VERSION, onboarded: false, profile: null, goal: null, plan: null, workouts: [], body: [], days: {}, savedMeals: [], activeWorkout: null, rotationIndex: 0, chainLevels: {}, swaps: {}, checkIns: [], game: { xp: 0, achievements: {}, questsPaid: {} }, settings: { ...DEFAULT_SETTINGS } };
@@ -230,7 +231,29 @@ export function removeFood(state: AppState, date: IsoDate, id: string, today: Is
 }
 
 export function setDay(state: AppState, date: IsoDate, patch: Partial<Pick<DayLog, 'waterMl' | 'steps' | 'sleepHours'>>, today: IsoDate): AppState {
-  return settle(withDay(state, date, (d) => ({ ...d, ...patch, waterMl: Math.max(0, patch.waterMl ?? d.waterMl) })), today).state;
+  return settle(withDay(state, date, (d) => ({ ...d, ...patch, ...byHand(d, patch), waterMl: Math.max(0, patch.waterMl ?? d.waterMl) })), today).state;
+}
+
+/** A typed number is the person's own from then on. An emptied one may be filled in by the phone again. */
+function byHand(day: DayLog, patch: Partial<DayLog>): Pick<DayLog, 'auto'> {
+  if (!day.auto) return {};
+  return { auto: { steps: day.auto.steps && patch.steps === undefined, sleepHours: day.auto.sleepHours && patch.sleepHours === undefined } };
+}
+
+/** Fills in what the phone measured, except where the person typed a number. Returns the same state when nothing is new. */
+export function applyHealth(state: AppState, measured: readonly HealthDay[], today: IsoDate): AppState {
+  if (!state.plan) return state;
+  let next = state;
+  for (const m of measured) {
+    if (m.date < state.plan.startDate || m.date > today) continue;
+    const day = dayOf(next, m.date);
+    const patch: Pick<Partial<DayLog>, 'steps' | 'sleepHours'> = {};
+    if (m.steps && m.steps !== day.steps && (day.steps === null || day.auto?.steps)) patch.steps = m.steps;
+    if (m.sleepHours && m.sleepHours !== day.sleepHours && (day.sleepHours === null || day.auto?.sleepHours)) patch.sleepHours = m.sleepHours;
+    if (patch.steps === undefined && patch.sleepHours === undefined) continue;
+    next = withDay(next, m.date, (d) => ({ ...d, ...patch, auto: { ...d.auto, ...(patch.steps === undefined ? {} : { steps: true }), ...(patch.sleepHours === undefined ? {} : { sleepHours: true }) } }));
+  }
+  return next === state ? state : settle(next, today).state;
 }
 
 // ───────────────────────────────────────────────────────────── check-ins

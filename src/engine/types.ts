@@ -615,6 +615,8 @@ export interface DayLog {
   waterMl: number;
   steps: number | null;
   sleepHours: number | null;
+  /** Which of these came from the phone's health data. A number typed in by hand is never replaced. */
+  auto?: { steps?: boolean; sleepHours?: boolean };
   /** Stamped the first time anything is logged for the day. */
   targets?: DayTargets;
 }
@@ -828,6 +830,8 @@ export interface Settings {
   textSize: 'standard' | 'large';
   /** The getting-started card on Today was closed. */
   guideClosed: boolean;
+  /** Fill in steps and sleep from the phone's health data. */
+  phoneHealth: boolean;
   /** Phone notifications, all off until switched on. */
   reminders: ReminderSettings;
 }

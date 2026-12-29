@@ -24,4 +24,5 @@ export * from './catalog';
 export * from './meals';
 export * from './mymeals';
 export * from './reminders';
+export * from './health';
 export * from './science';
