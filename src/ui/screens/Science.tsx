@@ -95,6 +95,25 @@ export function Science() {
         </ul>
       </Panel>
 
+      <SectionTitle>Food data</SectionTitle>
+      <Panel>
+        <p className="t-small">
+          The common foods and Indian dishes are typical values put together for FORMA. The large search list comes from{' '}
+          <a className="t-link" href="https://fdc.nal.usda.gov" target="_blank" rel="noreferrer">
+            USDA FoodData Central
+          </a>{' '}
+          (public domain) and, for packets sold in India, from{' '}
+          <a className="t-link" href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">
+            Open Food Facts
+          </a>
+          , whose volunteers type in the labels, under the{' '}
+          <a className="t-link" href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noreferrer">
+            Open Database License
+          </a>
+          . It is stored in the app, so searches stay on your device. The packet in your hand is always right.
+        </p>
+      </Panel>
+
       <p className="t-small">{engine.DISCLAIMER}</p>
     </Screen>
   );
